@@ -4,59 +4,67 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="420"
         x:Class="DeltaSetup.Gui.MainWindow"
-        Title="DELTARUNE Setup"
+        Title="SURVEY_PROGRAM"
         Width="560" Height="420"
         CanResize="False"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://DeltaSetup.Gui/Assets/icon.ico">
 
-    <Grid RowDefinitions="*,Auto" ColumnDefinitions="Auto,*">
+<Grid RowDefinitions="*,10,10,Auto" ColumnDefinitions="Auto,*">
+    <!-- Banner, only on the finish page (change
+         RenderOptions.BitmapInterpolationMode to
+         "HighQuality" if banner is not pixel-art) -->
+    <Image x:Name="BannerImage" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+           Source="avares://DeltaSetup.Gui/Assets/banner.png"
+           Stretch="Uniform" IsVisible="False"
+           RenderOptions.BitmapInterpolationMode="None" />
 
-        <!-- Banner, only on the finish page -->
-        <Image x:Name="BannerImage" Grid.Row="0" Grid.Column="0"
-               Source="avares://DeltaSetup.Gui/Assets/banner.png"
-               Stretch="Uniform" IsVisible="False" />
+    <!-- Main content -->
+    <Grid Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" RowDefinitions="Auto,Auto,*">
 
-        <!-- Main content -->
-        <Grid Grid.Row="0" Grid.Column="1" RowDefinitions="Auto,Auto,*">
-
-            <Border x:Name="HeaderPanel" Grid.Row="0">
-                <Grid ColumnDefinitions="Auto,*">
-                    <Image Grid.Column="0" Height="71" Margin="0"
+        <Border x:Name="HeaderPanel" Grid.Row="0">
+            <Grid ColumnDefinitions="Auto,*">
+                    <!-- change RenderOptions.BitmapInterpolationMode to
+                         "None" if logo is pixel-art -->
+                    <Image Grid.Column="0" Height="73" Margin="0"
                            Source="avares://DeltaSetup.Gui/Assets/logo.png"
-                           Stretch="Uniform" />
-
-                    <StackPanel Grid.Column="1" Margin="4,0,12,0"
-                                VerticalAlignment="Center" Spacing="2">
-                        <TextBlock x:Name="TitleText" FontWeight="Bold" />
-                        <TextBlock x:Name="SubtitleText" Margin="12,0,0,0"
-                                   Opacity="0.8" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border x:Name="HeaderSeparator" Grid.Row="1" Height="1"
-                    Background="Gray" Opacity="0.6" />
-
-            <ContentControl x:Name="PageHost" Grid.Row="2" Margin="16,12" />
-        </Grid>
-
-        <!-- Footer -->
-        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                    Margin="12,8,12,12" Spacing="8">
-            <Grid x:Name="FooterBranding" ColumnDefinitions="Auto,*">
-                <TextBlock Grid.Column="0" Text="SURVEY_PROGRAM"
-                           Opacity="0.6" VerticalAlignment="Center" />
-                <Border Grid.Column="1" Height="1" Background="Gray" Opacity="0.6"
-                        Margin="6,0,0,0" VerticalAlignment="Center" />
+                           Stretch="Uniform"
+                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <StackPanel Grid.Column="1" Margin="4,0,12,0"
+                            VerticalAlignment="Center" Spacing="2">
+                    <TextBlock x:Name="TitleText" FontWeight="Bold" />
+                    <TextBlock x:Name="SubtitleText" Margin="12,0,0,0"
+                               Opacity="0.8" TextWrapping="Wrap" />
+                </StackPanel>
             </Grid>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button x:Name="BackButton" Content="&lt; Back" Width="80"
-                        HorizontalContentAlignment="Center" Click="OnBack" />
-                <Button x:Name="NextButton" Content="Next &gt;" Width="80"
-                        HorizontalContentAlignment="Center" Click="OnNext" />
-                <Button x:Name="CancelButton" Content="Cancel" Width="80"
-                        HorizontalContentAlignment="Center" Click="OnCancel" />
-            </StackPanel>
-        </StackPanel>
+        </Border>
+
+        <Border x:Name="HeaderSeparator" Grid.Row="1" Height="1"
+                Background="Gray" Opacity="0.6" />
+
+        <ContentControl x:Name="PageHost" Grid.Row="2" Margin="16,12" />
     </Grid>
+
+    <!-- Footer -->
+    <Grid x:Name="FooterBranding" Grid.Row="1" Grid.RowSpan="2"
+          Grid.Column="0" Grid.ColumnSpan="2"
+          Margin="12,0" ColumnDefinitions="Auto,*">
+        <TextBlock x:Name="FooterLabel" Grid.Column="0" Text="SURVEY_PROGRAM"
+                   Opacity="0.6" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <Border Grid.Column="1" Height="1" Background="Gray" Opacity="0.6"
+                VerticalAlignment="Top" Margin="0,10,0,0" />
+    </Grid>
+
+    <!-- Buttons -->
+    <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
+                Margin="12,8,12,12" Orientation="Horizontal"
+                HorizontalAlignment="Right" Spacing="8">
+        <Button x:Name="BackButton" Content="&lt; Back" Width="80"
+                HorizontalContentAlignment="Center" Click="OnBack" />
+        <Button x:Name="NextButton" Content="Next &gt;" Width="80"
+                HorizontalContentAlignment="Center" Click="OnNext" />
+        <Button x:Name="CancelButton" Content="Cancel" Width="80"
+                HorizontalContentAlignment="Center" Click="OnCancel" />
+    </StackPanel>
+</Grid>
 </Window>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using DeltaSetup.Gui.Pages;
@@ -38,7 +39,8 @@ public partial class MainWindow : Window
 		BannerImage.IsVisible = banner;
 		HeaderPanel.IsVisible = !banner;
 		HeaderSeparator.IsVisible = !banner;
-		FooterBranding.IsVisible = !banner;
+		FooterLabel.IsVisible = !banner;
+		FooterBranding.Margin = banner ? new Thickness(0) : new Thickness(12, 0);
 
 		BackButton.IsVisible = page.ShowBack;
 		BackButton.IsEnabled = page.BackEnabled;
