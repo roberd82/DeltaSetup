@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="DeltaPatcher/DeltaPatcherCLI.csproj">
+    <BuildDependency Project="UndertaleModTool/Underanalyzer/Underanalyzer/Underanalyzer.csproj" />
+    <BuildType Project="Release" />
+  </Project>
+  <Project Path="UndertaleModTool/Underanalyzer/Underanalyzer/Underanalyzer.csproj" />
+  <Project Path="UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
+</Solution>
