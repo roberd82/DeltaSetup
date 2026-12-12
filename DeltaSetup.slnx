@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="DeltaSetup.Core.Tests/DeltaSetup.Core.Tests.csproj" />
+  <Project Path="DeltaSetup.Core/DeltaSetup.Core.csproj" />
   <Project Path="DeltaSetup.Gui/DeltaSetup.Gui.csproj" />
 </Solution>

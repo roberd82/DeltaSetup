@@ -21,4 +21,8 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DeltaSetup.Core\DeltaSetup.Core.csproj" />
+  </ItemGroup>
 </Project>

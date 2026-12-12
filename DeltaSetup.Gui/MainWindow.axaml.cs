@@ -29,13 +29,13 @@ public partial class MainWindow : Window
 	private void ShowPage(int index)
 	{
 		_index = index;
-		IWizardPage page = _pages[_index];
+		var page = _pages[_index];
 		PageHost.Content = page;
 
 		TitleText.Text = page.Title;
 		SubtitleText.Text = page.Subtitle;
 
-		bool banner = page.UsesBanner;
+		var banner = page.UsesBanner;
 		BannerImage.IsVisible = banner;
 		HeaderPanel.IsVisible = !banner;
 		HeaderSeparator.IsVisible = !banner;
