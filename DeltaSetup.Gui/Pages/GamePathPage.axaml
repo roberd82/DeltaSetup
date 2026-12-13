@@ -1,8 +1,27 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="DeltaSetup.Gui.Pages.GamePathPage">
-    Welcome to Avalonia!
+    <StackPanel Spacing="12">
+        <TextBlock x:Name="InstructionText" TextWrapping="Wrap" />
+
+        <HeaderedContentControl x:Name="GameGroup" Classes="GroupBox">
+            <Grid ColumnDefinitions="*,8,Auto">
+                <TextBox x:Name="GamePathBox" Grid.Column="0"
+                         TextChanged="OnGamePathChanged" />
+                <Button x:Name="BrowseGameButton" Grid.Column="2" Width="80"
+                        HorizontalContentAlignment="Center" Click="OnBrowseGame" />
+            </Grid>
+        </HeaderedContentControl>
+
+        <TextBlock x:Name="StatusText" Foreground="IndianRed" TextWrapping="Wrap" />
+
+        <HeaderedContentControl x:Name="OutputGroup" Classes="GroupBox" IsVisible="False">
+            <Grid ColumnDefinitions="*,8,Auto">
+                <TextBox x:Name="OutputPathBox" Grid.Column="0"
+                         TextChanged="OnOutputPathChanged" />
+                <Button x:Name="BrowseOutputButton" Grid.Column="2" Width="80"
+                        HorizontalContentAlignment="Center" Click="OnBrowseOutput" />
+            </Grid>
+        </HeaderedContentControl>
+    </StackPanel>
 </UserControl>

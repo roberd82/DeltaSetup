@@ -10,6 +10,19 @@
         WindowStartupLocation="CenterScreen"
         Icon="avares://DeltaSetup.Gui/Assets/icon.ico">
 
+<Window.Resources>
+        <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light">
+                                <SolidColorBrush x:Key="HeaderBackground">White</SolidColorBrush>
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                                <SolidColorBrush x:Key="HeaderBackground">Black</SolidColorBrush>
+                        </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+</Window.Resources>
+
 <Grid RowDefinitions="*,10,10,Auto" ColumnDefinitions="Auto,*">
     <!-- Banner, only on the finish page (change
          RenderOptions.BitmapInterpolationMode to
@@ -22,7 +35,7 @@
     <!-- Main content -->
     <Grid Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" RowDefinitions="Auto,Auto,*">
 
-        <Border x:Name="HeaderPanel" Grid.Row="0">
+        <Border x:Name="HeaderPanel" Grid.Row="0" Background="{DynamicResource HeaderBackground}">
             <Grid ColumnDefinitions="Auto,*">
                     <!-- change RenderOptions.BitmapInterpolationMode to
                          "None" if logo is pixel-art -->

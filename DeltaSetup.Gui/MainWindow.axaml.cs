@@ -1,13 +1,16 @@
+using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using DeltaSetup.Core;
 using DeltaSetup.Gui.Pages;
 
 namespace DeltaSetup.Gui;
 
 public partial class MainWindow : Window
 {
+	private readonly WizardContext _context = new WizardContext();
 	private readonly List<IWizardPage> _pages;
 	private int _index;
 
@@ -17,19 +20,22 @@ public partial class MainWindow : Window
 
 		_pages = [
 			new WelcomePage(),
-			new OptionsPage(),
-			new GamePathPage(),
+			new OptionsPage(_context),
+			new GamePathPage(_context),
 			new ProgressPage(),
 			new FinishPage()
 		];
 
+		_context.ButtonsChanged += UpdateButtons;
 		ShowPage(0);
 	}
+
+	private IWizardPage CurrentPage => _pages[_index];
 
 	private void ShowPage(int index)
 	{
 		_index = index;
-		var page = _pages[_index];
+		var page = CurrentPage;
 		PageHost.Content = page;
 
 		TitleText.Text = page.Title;
@@ -41,6 +47,14 @@ public partial class MainWindow : Window
 		HeaderSeparator.IsVisible = !banner;
 		FooterLabel.IsVisible = !banner;
 		FooterBranding.Margin = banner ? new Thickness(0) : new Thickness(12, 0);
+
+		page.OnShown();
+		UpdateButtons();
+	}
+
+	private void UpdateButtons()
+	{
+		var page = CurrentPage;
 
 		BackButton.IsVisible = page.ShowBack;
 		BackButton.IsEnabled = page.BackEnabled;
@@ -62,11 +76,10 @@ public partial class MainWindow : Window
 		if (_index == _pages.Count - 1)
 		{
 			Close();
+			return;
 		}
-		else
-		{
-			ShowPage(_index + 1);
-		}
+
+		ShowPage(_index + 1);
 	}
 
 	private void OnCancel(object? sender, RoutedEventArgs e)

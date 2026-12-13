@@ -1,8 +1,33 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="DeltaSetup.Gui.Pages.OptionsPage">
-    Welcome to Avalonia!
+    <Grid RowDefinitions="Auto,*">
+
+        <TextBlock x:Name="IntroText" Grid.Row="0" Margin="0,0,0,12" TextWrapping="Wrap" />
+
+        <Grid x:Name="RootGrid" Grid.Row="1" ColumnDefinitions="160,12,*,12,160">
+
+            <!-- Column 1: platform -->
+            <StackPanel x:Name="PlatformPanel" Grid.Column="0" Spacing="4">
+                <TextBlock x:Name="PlatformLabel" TextWrapping="Wrap" />
+                <ComboBox x:Name="PlatformCombo" HorizontalAlignment="Stretch" />
+            </StackPanel>
+
+            <!-- Column 2: component list -->
+            <Grid Grid.Column="2" RowDefinitions="Auto,*">
+                <TextBlock x:Name="ComponentsLabel" Margin="0,0,0,4" TextWrapping="Wrap" />
+                <ListBox x:Name="ComponentList" Grid.Row="1"
+                         BorderThickness="1" BorderBrush="Gray"
+                         SelectionChanged="OnComponentSelected" />
+            </Grid>
+
+            <!-- Column 3: description of the selected component -->
+            <Grid Grid.Column="4" RowDefinitions="Auto,*">
+                <TextBlock x:Name="DescriptionLabel" Margin="0,0,0,4" />
+                <Border Grid.Row="1" BorderThickness="1" BorderBrush="Gray" Padding="8">
+                    <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" Opacity="0.8" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
 </UserControl>

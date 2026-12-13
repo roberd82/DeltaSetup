@@ -10,4 +10,6 @@ public interface IWizardPage
 	bool BackEnabled => true;
 	bool NextEnabled => true;
 	bool CancelEnabled => true;
+
+	void OnShown() { }
 }
