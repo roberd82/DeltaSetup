@@ -2,34 +2,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="DeltaSetup.Gui.App"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://DeltaSetup.Gui/Styles/ClassicResources.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
 
     <Application.Styles>
         <SimpleTheme />
-        <Style Selector="HeaderedContentControl.GroupBox">
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Grid RowDefinitions="20,*">
-                        <Border Grid.RowSpan="2" Margin="0,10,0,0"
-                                BorderThickness="1,0,1,1" BorderBrush="Gray" Opacity="0.6" />
-
-                        <Grid Grid.Row="0" ColumnDefinitions="8,Auto,*">
-                            <Border Grid.Column="0" Height="1" Background="Gray" Opacity="0.6"
-                                    VerticalAlignment="Center" />
-                            <ContentPresenter Name="PART_HeaderPresenter" Grid.Column="1" Margin="4,0"
-                                              VerticalAlignment="Center"
-                                              Content="{TemplateBinding Header}"
-                                              ContentTemplate="{TemplateBinding HeaderTemplate}" />
-                            <Border Grid.Column="2" Height="1" Background="Gray" Opacity="0.6"
-                                    VerticalAlignment="Center" />
-                        </Grid>
-
-                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Margin="12,6,12,12"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
-                    </Grid>
-                </ControlTemplate>
-            </Setter>
-        </Style>
+        <StyleInclude Source="avares://DeltaSetup.Gui/Styles/ClassicStyles.axaml" />
     </Application.Styles>
 </Application>

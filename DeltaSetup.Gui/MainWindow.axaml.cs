@@ -1,10 +1,13 @@
-using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using DeltaSetup.Core;
 using DeltaSetup.Gui.Pages;
+
+#if DEBUG
+using Avalonia.Input;
+using Avalonia.Styling;
+#endif
 
 namespace DeltaSetup.Gui;
 
@@ -28,6 +31,17 @@ public partial class MainWindow : Window
 
 		_context.ButtonsChanged += UpdateButtons;
 		ShowPage(0);
+#if DEBUG
+		KeyDown += (sender, e) =>
+		{
+			if (e.Key == Key.F11 && Application.Current != null)
+			{
+				Application.Current.RequestedThemeVariant =
+					ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
+				e.Handled = true;
+			}
+		};
+#endif
 	}
 
 	private IWizardPage CurrentPage => _pages[_index];
@@ -45,6 +59,7 @@ public partial class MainWindow : Window
 		BannerImage.IsVisible = banner;
 		HeaderPanel.IsVisible = !banner;
 		HeaderSeparator.IsVisible = !banner;
+		MainArea.Classes.Set("banner", banner);
 		FooterLabel.IsVisible = !banner;
 		FooterBranding.Margin = banner ? new Thickness(0) : new Thickness(12, 0);
 

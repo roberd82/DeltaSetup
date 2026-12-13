@@ -1,0 +1,142 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Styles.Resources>
+        <!-- Classic checkbox: 13x13 square box with a plain polygon check mark -->
+        <ControlTheme x:Key="ClassicCheckBox" TargetType="CheckBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="6,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Orientation="Horizontal" Background="{TemplateBinding Background}">
+                        <Border x:Name="Box" Width="13" Height="13" VerticalAlignment="Center"
+                                BorderThickness="1"
+                                Background="{DynamicResource ThemeBackgroundBrush}"
+                                BorderBrush="{DynamicResource ThemeBorderHighBrush}">
+                            <Path x:Name="Glyph" Opacity="0"
+                                  Fill="{DynamicResource ThemeForegroundBrush}"
+                                  Data="M 0,3.5 L 1.5,2 L 3.5,4 L 7.5,0 L 9,1.5 L 3.5,7 Z"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          Margin="{TemplateBinding Padding}"
+                                          RecognizesAccessKey="True"
+                                          VerticalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^:checked /template/ Path#Glyph">
+                <Setter Property="Opacity" Value="1" />
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#Box">
+                <Setter Property="BorderBrush" Value="{DynamicResource ClassicAccent}" />
+            </Style>
+            <Style Selector="^:pressed /template/ Border#Box">
+                <Setter Property="Background" Value="{DynamicResource ClassicAccentPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ClassicAccent}" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="{DynamicResource ThemeDisabledOpacity}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <Style Selector="CheckBox">
+        <Setter Property="Theme" Value="{StaticResource ClassicCheckBox}" />
+    </Style>
+
+    <!-- Buttons: about 75x23 like Win32, tinted with the system accent on hover/press -->
+    <Style Selector="Button">
+        <Setter Property="MinWidth" Value="75" />
+        <Setter Property="MinHeight" Value="23" />
+        <Setter Property="Padding" Value="8,2" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ClassicAccentHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ClassicAccent}" />
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ClassicAccentPressed}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ClassicAccent}" />
+    </Style>
+
+    <!-- The default button (Next) gets an accent frame -->
+    <Style Selector="Button.default /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource ClassicAccent}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Button.default:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderLowBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Text boxes: compact, accent border when focused -->
+    <Style Selector="TextBox">
+        <Setter Property="MinHeight" Value="23" />
+        <Setter Property="Padding" Value="4,2" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#border">
+        <Setter Property="BorderBrush" Value="{DynamicResource ClassicAccent}" />
+    </Style>
+
+    <!-- Combo boxes look like buttons in the classic style -->
+    <Style Selector="ComboBox">
+        <Setter Property="MinHeight" Value="23" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="Background" Value="{DynamicResource ThemeControlMidBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderLowBrush}" />
+    </Style>
+
+    <!-- List box: no hover tint, solid accent selection -->
+    <Style Selector="ListBox">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ClassicAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource ClassicAccentText}" />
+    </Style>
+
+    <!-- Progress bar: accent fill on a button-colored track -->
+    <Style Selector="ProgressBar">
+        <Setter Property="Height" Value="15" />
+        <Setter Property="MinHeight" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource ClassicAccent}" />
+        <Setter Property="Background" Value="{DynamicResource ThemeControlMidBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderLowBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Group box -->
+    <Style Selector="HeaderedContentControl.GroupBox">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid RowDefinitions="20,*">
+                    <Border Grid.RowSpan="2" Margin="0,10,0,0"
+                            BorderThickness="1,0,1,1"
+                            BorderBrush="{DynamicResource ClassicGroupLine}" />
+                    <Grid Grid.Row="0" ColumnDefinitions="8,Auto,*">
+                        <Border Grid.Column="0" Height="1" VerticalAlignment="Center"
+                                Background="{DynamicResource ClassicGroupLine}" />
+                        <ContentPresenter Name="PART_HeaderPresenter" Grid.Column="1" Margin="4,0"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                        <Border Grid.Column="2" Height="1" VerticalAlignment="Center"
+                                Background="{DynamicResource ClassicGroupLine}" />
+                    </Grid>
+                    <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Margin="12,6,12,12"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

@@ -15,7 +15,7 @@
 
             <!-- Column 2: component list -->
             <HeaderedContentControl x:Name="ComponentsGroup" Grid.Column="2" Classes="GroupBox">
-                <ListBox x:Name="ComponentList" BorderThickness="0" SelectionChanged="OnComponentSelected" />
+                <ListBox x:Name="ComponentList" SelectionChanged="OnComponentSelected" />
             </HeaderedContentControl>
 
             <!-- Column 3: description of the selected component -->

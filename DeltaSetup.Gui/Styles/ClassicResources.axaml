@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Simple defaults to the Inter font; use the system UI font instead -->
+    <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI, $Default</FontFamily>
+
+    <!-- Accent defaults (also what the designer shows).
+         SystemAccent.cs replaces these at startup with the OS accent color. -->
+    <SolidColorBrush x:Key="ClassicAccent">#0078D7</SolidColorBrush>
+    <SolidColorBrush x:Key="ClassicAccentText">White</SolidColorBrush>
+    <SolidColorBrush x:Key="ClassicAccentHover" Color="#0078D7" Opacity="0.12" />
+    <SolidColorBrush x:Key="ClassicAccentPressed" Color="#0078D7" Opacity="0.28" />
+
+    <ResourceDictionary.ThemeDictionaries>
+
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="ClassicWindowBackground">#F0F0F0</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicGroupLine">#DCDCDC</SolidColorBrush>
+            <LinearGradientBrush x:Key="ClassicEtched" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#A0A0A0" Offset="0" />
+                <GradientStop Color="#A0A0A0" Offset="0.5" />
+                <GradientStop Color="White" Offset="0.5" />
+                <GradientStop Color="White" Offset="1" />
+            </LinearGradientBrush>
+
+            <!-- Nudge Simple's grays toward the Windows 10 button and field colors -->
+            <SolidColorBrush x:Key="ThemeControlMidBrush">#E1E1E1</SolidColorBrush>
+            <SolidColorBrush x:Key="ThemeBorderLowBrush">#ADADAD</SolidColorBrush>
+            <SolidColorBrush x:Key="ThemeBorderMidBrush">#7A7A7A</SolidColorBrush>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="ClassicWindowBackground">#202020</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicGroupLine">#505050</SolidColorBrush>
+            <LinearGradientBrush x:Key="ClassicEtched" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#101010" Offset="0" />
+                <GradientStop Color="#101010" Offset="0.5" />
+                <GradientStop Color="#454545" Offset="0.5" />
+                <GradientStop Color="#454545" Offset="1" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>
