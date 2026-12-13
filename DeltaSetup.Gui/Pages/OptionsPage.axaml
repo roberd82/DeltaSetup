@@ -14,20 +14,14 @@
             </StackPanel>
 
             <!-- Column 2: component list -->
-            <Grid Grid.Column="2" RowDefinitions="Auto,*">
-                <TextBlock x:Name="ComponentsLabel" Margin="0,0,0,4" TextWrapping="Wrap" />
-                <ListBox x:Name="ComponentList" Grid.Row="1"
-                         BorderThickness="1" BorderBrush="Gray"
-                         SelectionChanged="OnComponentSelected" />
-            </Grid>
+            <HeaderedContentControl x:Name="ComponentsGroup" Grid.Column="2" Classes="GroupBox">
+                <ListBox x:Name="ComponentList" BorderThickness="0" SelectionChanged="OnComponentSelected" />
+            </HeaderedContentControl>
 
             <!-- Column 3: description of the selected component -->
-            <Grid Grid.Column="4" RowDefinitions="Auto,*">
-                <TextBlock x:Name="DescriptionLabel" Margin="0,0,0,4" />
-                <Border Grid.Row="1" BorderThickness="1" BorderBrush="Gray" Padding="8">
-                    <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" Opacity="0.8" />
-                </Border>
-            </Grid>
+            <HeaderedContentControl x:Name="DescriptionGroup" Grid.Column="4" Classes="GroupBox">
+                <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" Opacity="0.8" />
+            </HeaderedContentControl>
         </Grid>
     </Grid>
 </UserControl>

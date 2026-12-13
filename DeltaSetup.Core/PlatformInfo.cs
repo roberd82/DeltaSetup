@@ -11,17 +11,17 @@ public sealed record PlatformInfo(
 
 public static class Platforms
 {
-	public static readonly PlatformInfo Windows = new PlatformInfo(
-		"PlatformWindows", "", true, false, false, Array.Empty<string>());
+	public static readonly PlatformInfo Windows = new(
+		"PlatformWindows", "", true, false, false, []);
 
-	public static readonly PlatformInfo Android = new PlatformInfo(
+	public static readonly PlatformInfo Android = new(
 		"PlatformAndroid", "--droid", false, true, true,
 		["https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"]);
 
-	public static readonly PlatformInfo Mac = new PlatformInfo(
-		"PlatformMac", "--mac", false, false, false, Array.Empty<string>());
+	public static readonly PlatformInfo Mac = new(
+		"PlatformMac", "--mac", false, false, false, []);
 
-	// Declared LAST on purpose: static fields initialize in textual order,
+	// Static fields initialize in textual order,
 	// so moving this above the fields would fill it with nulls.
 	public static readonly IReadOnlyList<PlatformInfo> All = [Windows, Android, Mac];
 }

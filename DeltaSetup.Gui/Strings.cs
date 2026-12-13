@@ -5,43 +5,36 @@ namespace DeltaSetup.Gui;
 // All user-visible text lives here, so translators edit one file.
 public static class Strings
 {
-    // Options page (title and subtitle are new strings, not in setup.iss)
-    public static string OptionsTitle => "Installation options";
-    public static string OptionsSubtitle => "Choose what will be installed.";
-    public static string ComponentsIntro => "Check the components you want to install and uncheck the components you don't want to install. Click Next to continue.";
-    public static string PlatformLabel => "Select the target platform:";
-    public static string BordersCheckbox => "Add console-exclusive borders";
-    public static string ChaptersLabel => "Only install the selected patches:";
-    public static string MenuName => "Menu";
+    #region OptionsPage
+    public const string OptionsTitle = "Choose components";
+    public const string OptionsSubtitle = "Choose which features of SURVEY_PROGRAM you want to install.";
+    public const string ComponentsIntro = "Check the components you want to install and uncheck the components you don't want to install. Click Next to continue.";
+    public const string PlatformLabel = "Select the target platform:";
+    public const string ComponentsLabel = "Selected components";
+    public const string DescriptionLabel = "Description";
+    
+    public const string ComponentMod = "Deltranslate mod";
+    public const string ComponentModDescription = "The translation mod. It loads the downloaded translation. (Required)";
+    public const string ComponentLang = "Language files";
+    public const string ComponentLangDescription = "Your translation. These are what get loaded by the translation mod. Only uncheck this if you know what you're doing.";
+    public const string ComponentBorders = "Borders";
+    public const string ComponentBordersDescription = "Adds the console-exclusive borders to the game. Only optional on PC.";
+    
     public static string ChapterName(int number) => "Chapter " + number;
-    public static string SkipLangFiles => "Skip downloading language files";
-    public static string MakeBackups => "Back up original files";
-    public static string ComponentsLabel => "Select components to install:";
-    public static string DescriptionLabel => "Description";
-
-    public static string ComponentMod => "Deltranslate mod";
-    public static string ComponentModDescription => "The translation itself. This component is always installed.";
-
-    public static string ComponentLang => "Language files";
-    public static string ComponentLangDescription => "The language files for the translation. Uncheck this to skip downloading them.";
-
-    public static string ComponentBorders => "Borders";
-    public static string ComponentBordersDescription => "Adds the console-exclusive borders to the game.";
-
-    // Game path page
-    public static string GamePathTitle => "Select the DELTARUNE folder";
-    public static string GamePathSubtitle => "Where is the game installed?";
-    public static string GamePathInstructions =>
-        "Select the folder containing \"DELTARUNE.exe\" and the \"chapter1_windows\" ... \"chapter5_windows\" folders.";
-    public static string TypicalPathPrefix => "Typically it looks like this: ";
-    public static string GameFolderHeader => "DELTARUNE folder";
-    public static string OutputFolderHeader => "Output folder";
-    public static string Browse => "Browse...";
-    public static string GameNotFound =>
-        "DELTARUNE (Chapters 1-5) was not found in the default folders. Please specify the path manually.";
-    public static string GameFolderInvalid =>
-        "The required DELTARUNE game files were not found in the specified folder!";
-
+    public const string MenuName = "Menu";
+    #endregion
+    
+    #region GamePathPage
+    public const string GamePathTitle = "Choose Location";
+    public const string GamePathSubtitle = "Choose the folder in which the PROGRAM is installed.";
+    public const string TypicalPathPrefix = "Usually it looks like this: ";
+    public const string GameFolderHeader = "Program Folder";
+    public const string OutputFolderHeader = "Destination Folder";
+    public const string Browse = "Browse...";
+    public const string GameNotFound = "Chapters 1-5 was not found in the default folders. Please specify the path manually.";
+    public const string GameFolderInvalid = "The PROGRAM's required files were not found in the specified folder!";
+    #endregion
+    
     public static string PlatformName(string id)
     {
         return id switch
@@ -53,21 +46,25 @@ public static class Strings
         };
     }
 
-    public static string TypicalGamePath
-    {
-        get
-        {
-            if (OperatingSystem.IsWindows())
-            {
-                return @"C:\Program Files (x86)\Steam\steamapps\common\DELTARUNE";
-            }
-
-            if (OperatingSystem.IsMacOS())
-            {
-                return "~/Library/Application Support/Steam/steamapps/common/DELTARUNE";
-            }
-
-            return "~/.local/share/Steam/steamapps/common/DELTARUNE";
+    public static string GamePathInstructions(string id) {
+        var platform = id switch {
+            "PlatformWindows" => "windows",
+            "PlatformAndroid" => "windows",
+            "PlatformMac" => "mac",
+            _ => id
+        };
+        if (id == "PlatformMac") {
+            return "Select the folder containing DELTARUNE.app.";
         }
+        return $"Select the folder containing the \"chapter1_{platform}\" ... \"chapter5_{platform}\" folders.";
     }
+
+    public static string TypicalGamePath =>
+        OperatingSystem.IsWindows()
+            ? @"C:\Program Files (x86)\Steam\steamapps\common\DELTARUNE"
+            : OperatingSystem.IsMacOS()
+                ? "~/Library/Application Support/Steam/steamapps/common/DELTARUNE"
+                : OperatingSystem.IsLinux()
+                    ? "~/.local/share/Steam/steamapps/common/DELTARUNE"
+                    : throw new PlatformNotSupportedException();
 }

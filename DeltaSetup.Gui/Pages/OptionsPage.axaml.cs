@@ -39,11 +39,11 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 		IntroText.Text = Strings.ComponentsIntro;
 		PlatformLabel.Text = Strings.PlatformLabel;
-		ComponentsLabel.Text = Strings.ComponentsLabel;
-		DescriptionLabel.Text = Strings.DescriptionLabel;
+		ComponentsGroup.Header = Strings.ComponentsLabel;
+		DescriptionGroup.Header = Strings.DescriptionLabel;
 
 		// Tunnel = runs before the ListBox's own key handling, so it can't swallow Space/Enter.
-		ComponentList.AddHandler(InputElement.KeyDownEvent, OnComponentKeyDown, RoutingStrategies.Tunnel);
+		ComponentList.AddHandler(KeyDownEvent, OnComponentKeyDown, RoutingStrategies.Tunnel);
 
 		BuildPlatformCombo();
 
@@ -72,7 +72,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 	private void BuildPlatformCombo()
 	{
-		foreach (PlatformInfo platform in Platforms.All)
+		foreach (var platform in Platforms.All)
 		{
 			PlatformCombo.Items.Add(Strings.PlatformName(platform.Id));
 		}
@@ -93,24 +93,24 @@ public partial class OptionsPage : UserControl, IWizardPage
 		bool isChecked, bool locked, Action<bool>? onChanged)
 	{
 		// The checkbox has no text, so clicking the label can't toggle it.
-		CheckBox box = new CheckBox
+		var box = new CheckBox
 		{
 			IsChecked = isChecked,
 			Focusable = false,   // the list handles the keyboard, not the checkbox
 			Padding = new Thickness(0),
 			MinWidth = 0,
-			MinHeight = 26,
+			MinHeight = 0,
 			VerticalAlignment = VerticalAlignment.Center
 		};
 		AutomationProperties.SetName(box, name);   // screen readers get the name
 
-		TextBlock label = new TextBlock
+		var label = new TextBlock
 		{
 			Text = name,
 			VerticalAlignment = VerticalAlignment.Center
 		};
 
-		StackPanel panel = new StackPanel
+		var panel = new StackPanel
 		{
 			Orientation = Orientation.Horizontal,
 			Spacing = 6
@@ -118,7 +118,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 		panel.Children.Add(box);
 		panel.Children.Add(label);
 
-		ComponentRow row = new ComponentRow
+		var row = new ComponentRow
 		{
 			Box = box,
 			Panel = panel,
@@ -128,7 +128,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 		SetLocked(row, locked);
 
-		ListBoxItem item = new ListBoxItem
+		var item = new ListBoxItem
 		{
 			Content = panel,
 			Tag = row

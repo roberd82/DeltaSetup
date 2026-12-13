@@ -21,7 +21,7 @@ public partial class GamePathPage : UserControl, IWizardPage
     {
         get
         {
-            WizardState state = _ctx.State;
+            var state = _ctx.State;
 
             if (state.Platform.RequiresGamePath)
             {
@@ -35,12 +35,7 @@ public partial class GamePathPage : UserControl, IWizardPage
                 return false;
             }
 
-            if (state.Platform.NeedsOutputPath && string.IsNullOrWhiteSpace(state.OutputPath))
-            {
-                return false;
-            }
-
-            return true;
+            return !state.Platform.NeedsOutputPath || !string.IsNullOrWhiteSpace(state.OutputPath);
         }
     }
 
@@ -53,7 +48,7 @@ public partial class GamePathPage : UserControl, IWizardPage
         _ctx = ctx;
         InitializeComponent();
 
-        InstructionText.Text = Strings.GamePathInstructions + "\n"
+        InstructionText.Text = Strings.GamePathInstructions(ctx.State.Platform.Id) + "\n"
                                                             + Strings.TypicalPathPrefix + Strings.TypicalGamePath;
         GameGroup.Header = Strings.GameFolderHeader;
         OutputGroup.Header = Strings.OutputFolderHeader;
@@ -63,13 +58,13 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     public void OnShown()
     {
-        WizardState state = _ctx.State;
+        var state = _ctx.State;
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
 
         if (state.Platform.RequiresGamePath && !GameValidator.IsFullGameFolder(state.GamePath))
         {
-            string? found = GameLocator.Find();
+            var found = GameLocator.Find();
 
             if (found != null)
             {
@@ -90,8 +85,8 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private void UpdateStatus()
     {
-        WizardState state = _ctx.State;
-        string message = "";
+        var state = _ctx.State;
+        var message = "";
 
         if (state.Platform.RequiresGamePath && !GameValidator.IsFullGameFolder(state.GamePath))
         {
@@ -118,7 +113,7 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private async void OnBrowseGame(object? sender, RoutedEventArgs e)
     {
-        string? path = await PickFolderAsync(Strings.GamePathTitle);
+        var path = await PickFolderAsync(Strings.GamePathTitle);
 
         if (path != null)
         {
@@ -128,7 +123,7 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private async void OnBrowseOutput(object? sender, RoutedEventArgs e)
     {
-        string? path = await PickFolderAsync(Strings.OutputFolderHeader);
+        var path = await PickFolderAsync(Strings.OutputFolderHeader);
 
         if (path != null)
         {
@@ -138,14 +133,14 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private async Task<string?> PickFolderAsync(string title)
     {
-        TopLevel? top = TopLevel.GetTopLevel(this);
+        var top = TopLevel.GetTopLevel(this);
 
         if (top == null)
         {
             return null;
         }
 
-        IReadOnlyList<IStorageFolder> folders = await top.StorageProvider.OpenFolderPickerAsync(
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(
             new FolderPickerOpenOptions
             {
                 Title = title,
