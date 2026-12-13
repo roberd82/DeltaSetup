@@ -20,6 +20,11 @@ public partial class MainWindow : Window
 	public MainWindow()
 	{
 		InitializeComponent();
+		
+		Title = Strings.AppName;
+		FooterLabel.Text = Strings.AppName;
+		BackButton.Content = Strings.BackButton;
+		CancelButton.Content = Strings.CancelButton;
 
 		_pages = [
 			new WelcomePage(),

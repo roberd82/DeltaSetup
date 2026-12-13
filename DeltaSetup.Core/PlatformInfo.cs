@@ -1,25 +1,31 @@
 ﻿namespace DeltaSetup.Core;
 
+public enum GameSource {
+	Windows,    // DELTARUNE.exe plus chapter5_windows/data.win
+	Mac,        // DELTARUNE.app, its Contents/Resources folder, or a folder containing it
+	AnyKnown    // any game build the patcher can detect by its data file
+}
+
 public sealed record PlatformInfo(
 	string Id,                          // lookup key for the localized dropdown label
 	string CliFlag,                     // extra CLI argument ("" = none)
 	bool RequiresGamePath,              // installer should look for the game
 	bool ForceBorders,                  // always pass --borders
 	bool NeedsOutputPath,               // user picks an output folder
+	GameSource Source,                  // what a valid game folder looks like
 	IReadOnlyList<string> OverrideUrls  // .7z files merged into the scripts folder
 );
 
-public static class Platforms
-{
+public static class Platforms {
 	public static readonly PlatformInfo Windows = new(
-		"PlatformWindows", "", true, false, false, []);
+		"PlatformWindows", "", true, false, false, GameSource.Windows, []);
 
 	public static readonly PlatformInfo Android = new(
-		"PlatformAndroid", "--droid", false, true, true,
+		"PlatformAndroid", "--droid", false, true, true, GameSource.AnyKnown,
 		["https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"]);
 
 	public static readonly PlatformInfo Mac = new(
-		"PlatformMac", "--mac", false, false, false, []);
+		"PlatformMac", "--mac", false, false, false, GameSource.Mac, []);
 
 	// Static fields initialize in textual order,
 	// so moving this above the fields would fill it with nulls.

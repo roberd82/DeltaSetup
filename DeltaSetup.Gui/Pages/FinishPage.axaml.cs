@@ -6,7 +6,7 @@ namespace DeltaSetup.Gui.Pages;
 
 public partial class FinishPage : UserControl, IWizardPage {
 	public bool UsesBanner => true;
-	public string NextText => "Finish";
+	public string NextText => Strings.FinishButton;
 	public bool BackEnabled => false;
 	public bool CancelEnabled => false;
 

@@ -470,7 +470,10 @@ internal class Program
                 WriteLine($"{LocalizedText.ErrorLog2} \"{logPath}\".");
                 WriteLine(LocalizedText.ErrorLog3);
 
-                Console.ReadKey();
+                if (!Console.IsInputRedirected)
+                {
+                    Console.ReadKey();
+                }
             }
 
             Environment.Exit(2);

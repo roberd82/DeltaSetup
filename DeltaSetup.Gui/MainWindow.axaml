@@ -4,7 +4,6 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="420"
         x:Class="DeltaSetup.Gui.MainWindow"
-        Title="SURVEY_PROGRAM"
         Width="560" Height="420"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
@@ -79,11 +78,11 @@
     <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
                 Margin="12,8,12,12" Orientation="Horizontal"
                 HorizontalAlignment="Right" Spacing="8">
-        <Button x:Name="BackButton" Content="&lt; Back" Width="80"
+        <Button x:Name="BackButton"  Width="80"
                 HorizontalContentAlignment="Center" Click="OnBack" />
-        <Button x:Name="NextButton" Classes="default" Content="Next &gt;" Width="80"
+        <Button x:Name="NextButton" Classes="default" Width="80"
                 HorizontalContentAlignment="Center" Click="OnNext" />
-        <Button x:Name="CancelButton" Content="Cancel" Width="80"
+        <Button x:Name="CancelButton" Width="80"
                 HorizontalContentAlignment="Center" Click="OnCancel" />
     </StackPanel>
 </Grid>

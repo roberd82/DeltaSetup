@@ -15,27 +15,17 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     public string Title => Strings.GamePathTitle;
     public string Subtitle => Strings.GamePathSubtitle;
-    public string NextText => "Install";
+    public string NextText => Strings.InstallButton;
+    
+    private bool IsGamePathValid() {
+        return GameValidator.IsValidGameFolder(_ctx.State.Platform, _ctx.State.GamePath);
+    }
 
-    public bool NextEnabled
-    {
-        get
-        {
+    public bool NextEnabled {
+        get {
             var state = _ctx.State;
-
-            if (state.Platform.RequiresGamePath)
-            {
-                if (!GameValidator.IsFullGameFolder(state.GamePath))
-                {
-                    return false;
-                }
-            }
-            else if (!Directory.Exists(state.GamePath))
-            {
-                return false;
-            }
-
-            return !state.Platform.NeedsOutputPath || !string.IsNullOrWhiteSpace(state.OutputPath);
+            return IsGamePathValid()
+                   && (!state.Platform.NeedsOutputPath || !string.IsNullOrWhiteSpace(state.OutputPath));
         }
     }
 
@@ -47,9 +37,7 @@ public partial class GamePathPage : UserControl, IWizardPage
     {
         _ctx = ctx;
         InitializeComponent();
-
-        InstructionText.Text = Strings.GamePathInstructions(ctx.State.Platform.Id) + "\n"
-                                                            + Strings.TypicalPathPrefix + Strings.TypicalGamePath;
+        
         GameGroup.Header = Strings.GameFolderHeader;
         OutputGroup.Header = Strings.OutputFolderHeader;
         BrowseGameButton.Content = Strings.Browse;
@@ -59,6 +47,9 @@ public partial class GamePathPage : UserControl, IWizardPage
     public void OnShown()
     {
         var state = _ctx.State;
+        
+        InstructionText.Text = Strings.GamePathInstructions(state.Platform.Id) + "\n" 
+            + Strings.TypicalPathPrefix + Strings.TypicalGamePath;
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
 
@@ -83,19 +74,17 @@ public partial class GamePathPage : UserControl, IWizardPage
         });
     }
 
-    private void UpdateStatus()
-    {
+    private void UpdateStatus() {
         var state = _ctx.State;
-        var message = "";
 
-        if (state.Platform.RequiresGamePath && !GameValidator.IsFullGameFolder(state.GamePath))
-        {
-            message = string.IsNullOrWhiteSpace(state.GamePath)
-                ? Strings.GameNotFound
-                : Strings.GameFolderInvalid;
+        if (IsGamePathValid()) {
+            StatusText.Text = "";
+        } else if (string.IsNullOrWhiteSpace(state.GamePath)) {
+            // Only Windows searches automatically, so "not found" only makes sense there.
+            StatusText.Text = state.Platform.RequiresGamePath ? Strings.GameNotFound : "";
+        } else {
+            StatusText.Text = Strings.GameFolderInvalid;
         }
-
-        StatusText.Text = message;
     }
 
     private void OnGamePathChanged(object? sender, TextChangedEventArgs e)

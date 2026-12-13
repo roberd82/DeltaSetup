@@ -48,7 +48,7 @@
 
   <Target Name="DeleteXML" AfterTargets="AfterPublish">
     <Message Text="$(PublishDir)UndertaleModLib.xml" Importance="high" />
-    <Exec Command="del /F /Q $(PublishDir)UndertaleModLib.xml" IgnoreExitCode="true" />
+    <Delete Files="$(PublishDir)UndertaleModLib.xml" />
   </Target>
 
   <ItemGroup>

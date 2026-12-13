@@ -18,7 +18,7 @@ public static class SteamLibraryReader
 
 		foreach (var line in FsUtil.ReadLinesOrEmpty(vdfPath))
 		{
-			if (!VdfReader.TryParseLine(line, out string key, out string value))
+			if (!VdfReader.TryParseLine(line, out var key, out var value))
 			{
 				continue;
 			}
