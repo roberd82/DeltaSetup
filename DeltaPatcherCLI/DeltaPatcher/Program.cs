@@ -126,6 +126,9 @@ internal class Program
 
     private static async Task Main(string[] args)
     {
+        try { Console.OutputEncoding = Encoding.UTF8; }
+        catch (IOException) { } // no console attached; the redirected stream still gets UTF-8
+        
         DeleteDirectoryNoReadOnly(ProgramTmpPath, true);    // fully fresh start
         var gamePath = "";
         var scriptsPath = "";

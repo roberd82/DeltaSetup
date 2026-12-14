@@ -24,4 +24,9 @@
   <ItemGroup>
     <ProjectReference Include="..\DeltaSetup.Core\DeltaSetup.Core.csproj" />
   </ItemGroup>
+
+  <!-- Set by tools/build-gui.sh: the Brotli-compressed patcher for the target platform. -->
+  <ItemGroup Condition="'$(PatcherPackage)' != '' And Exists('$(PatcherPackage)')">
+    <EmbeddedResource Include="$(PatcherPackage)" LogicalName="DeltaSetup.Patcher" />
+  </ItemGroup>
 </Project>

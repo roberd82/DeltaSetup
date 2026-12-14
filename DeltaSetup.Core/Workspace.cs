@@ -10,6 +10,8 @@ public sealed class Workspace : IDisposable {
 	public string Borders => Path.Combine(Root, "borders");
 
 	public string Override(int index) => Path.Combine(Root, "override_" + index);
+	
+	public string PatcherDir => Path.Combine(Root, "patcher");
 
 	private Workspace(string root) {
 		Root = root;
