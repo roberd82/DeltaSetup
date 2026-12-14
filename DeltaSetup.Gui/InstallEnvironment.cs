@@ -32,6 +32,15 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 			return AppContext.BaseDirectory;
 		}
 
-		return Path.GetDirectoryName(exe)!;
+		var folder = Path.GetDirectoryName(exe)!;
+
+		// Inside "Foo.app/Contents/MacOS": use the folder that contains the .app.
+		var bundleEnd = folder.IndexOf(".app/Contents/MacOS", StringComparison.Ordinal);
+
+		if (bundleEnd >= 0) {
+			return Path.GetDirectoryName(folder[..(bundleEnd + 4)])!;
+		}
+
+		return folder;
 	}
 }
