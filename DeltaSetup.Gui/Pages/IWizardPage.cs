@@ -1,3 +1,5 @@
+using System.Threading.Tasks;
+
 namespace DeltaSetup.Gui.Pages;
 
 public interface IWizardPage
@@ -10,6 +12,15 @@ public interface IWizardPage
 	bool BackEnabled => true;
 	bool NextEnabled => true;
 	bool CancelEnabled => true;
+	
+	// True while the page is doing work that must not be abandoned silently.
+	bool IsBusy => false;
+
+	// False once the work has reached a point of no return (the patcher is running).
+	bool CanInterrupt => true;
+
+	// Cancels running work and completes when it has stopped.
+	Task StopAsync() => Task.CompletedTask;
 
 	void OnShown() { }
 }

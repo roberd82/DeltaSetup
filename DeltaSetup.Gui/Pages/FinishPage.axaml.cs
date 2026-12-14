@@ -1,6 +1,4 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 
 namespace DeltaSetup.Gui.Pages;
 
@@ -13,5 +11,8 @@ public partial class FinishPage : UserControl, IWizardPage {
 	public FinishPage()
 	{
 		InitializeComponent();
+		
+		HeadingText.Text = Strings.FinishedHeading;
+		BodyText.Text = Strings.FinishedText1 + "\n\n" + Strings.FinishedText2;
 	}
 }

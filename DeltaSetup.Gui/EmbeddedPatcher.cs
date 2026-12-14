@@ -27,4 +27,16 @@ public static class EmbeddedPatcher {
 
 		return await PatcherPackage.ExtractAsync(resource, workspace.PatcherDir, ct);
 	}
+	
+	public static async Task PlaceApktoolAsync(string folder, CancellationToken ct) {
+		await using var resource = typeof(EmbeddedPatcher).Assembly.GetManifestResourceStream("DeltaSetup.Apktool");
+
+		if (resource == null) {
+			return;     // this build has no bundled apktool
+		}
+
+		Directory.CreateDirectory(folder);
+		await using var output = File.Create(Path.Combine(folder, "apktool.jar"));
+		await resource.CopyToAsync(output, ct);
+	}
 }

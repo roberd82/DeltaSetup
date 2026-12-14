@@ -1,109 +1,145 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using DeltaSetup.Gui.Pages;
-
-#if DEBUG
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
-#endif
+using DeltaSetup.Gui.Dialogs;
+using DeltaSetup.Gui.Pages;
 
 namespace DeltaSetup.Gui;
 
-public partial class MainWindow : Window
-{
-	private readonly WizardContext _context = new WizardContext();
-	private readonly List<IWizardPage> _pages;
-	private int _index;
+public partial class MainWindow : Window {
+    private readonly WizardContext _context = new();
+    private readonly List<IWizardPage> _pages;
+    private int _index;
+    private bool _closeConfirmed;
 
-	public MainWindow()
-	{
-		InitializeComponent();
-		
-		Title = Strings.AppName;
-		FooterLabel.Text = Strings.AppName;
-		BackButton.Content = Strings.BackButton;
-		CancelButton.Content = Strings.CancelButton;
+    public MainWindow() {
+        InitializeComponent();
 
-		_pages = [
-			new WelcomePage(),
-			new OptionsPage(_context),
-			new GamePathPage(_context),
-			new ProgressPage(),
-			new FinishPage()
-		];
+        Title = Strings.AppName;
+        FooterLabel.Text = Strings.AppName;
+        BackButton.Content = Strings.BackButton;
+        CancelButton.Content = Strings.CancelButton;
 
-		_context.ButtonsChanged += UpdateButtons;
-		ShowPage(0);
+        _pages = [
+            new WelcomePage(),
+            new OptionsPage(_context),
+            new GamePathPage(_context),
+            new ProgressPage(_context),
+            new FinishPage()
+        ];
+
+        _context.ButtonsChanged += UpdateChrome;
+        _context.GoNext = () => ShowPage(_index + 1);
+
 #if DEBUG
-		KeyDown += (sender, e) =>
-		{
-			if (e.Key == Key.F11 && Application.Current != null)
-			{
-				Application.Current.RequestedThemeVariant =
-					ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
-				e.Handled = true;
-			}
-		};
+        KeyDown += (sender, e) => {
+            if (e.Key == Key.F11 && Application.Current != null) {
+                Application.Current.RequestedThemeVariant =
+                    ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
+                e.Handled = true;
+            }
+        };
 #endif
-	}
 
-	private IWizardPage CurrentPage => _pages[_index];
+        ShowPage(0);
+    }
 
-	private void ShowPage(int index)
-	{
-		_index = index;
-		var page = CurrentPage;
-		PageHost.Content = page;
+    private IWizardPage CurrentPage => _pages[_index];
 
-		TitleText.Text = page.Title;
-		SubtitleText.Text = page.Subtitle;
+    private void ShowPage(int index) {
+        _index = index;
+        var page = CurrentPage;
+        PageHost.Content = page;
 
-		var banner = page.UsesBanner;
-		BannerImage.IsVisible = banner;
-		HeaderPanel.IsVisible = !banner;
-		HeaderSeparator.IsVisible = !banner;
-		MainArea.Classes.Set("banner", banner);
-		FooterLabel.IsVisible = !banner;
-		FooterBranding.Margin = banner ? new Thickness(0) : new Thickness(12, 0);
+        var banner = page.UsesBanner;
+        BannerImage.IsVisible = banner;
+        HeaderPanel.IsVisible = !banner;
+        HeaderSeparator.IsVisible = !banner;
+        FooterLabel.IsVisible = !banner;
+        FooterBranding.Margin = banner ? new Thickness(0) : new Thickness(12, 0);
+        MainArea.Classes.Set("banner", banner);
 
-		page.OnShown();
-		UpdateButtons();
-	}
+        page.OnShown();
+        UpdateChrome();
+    }
 
-	private void UpdateButtons()
-	{
-		var page = CurrentPage;
+    // Title, subtitle and buttons all come from the current page, and can change while it is shown.
+    private void UpdateChrome() {
+        var page = CurrentPage;
 
-		BackButton.IsVisible = page.ShowBack;
-		BackButton.IsEnabled = page.BackEnabled;
-		NextButton.Content = page.NextText;
-		NextButton.IsEnabled = page.NextEnabled;
-		CancelButton.IsEnabled = page.CancelEnabled;
-	}
+        TitleText.Text = page.Title;
+        SubtitleText.Text = page.Subtitle;
 
-	private void OnBack(object? sender, RoutedEventArgs e)
-	{
-		if (_index > 0)
-		{
-			ShowPage(_index - 1);
-		}
-	}
+        BackButton.IsVisible = page.ShowBack;
+        BackButton.IsEnabled = page.BackEnabled;
+        NextButton.Content = page.NextText;
+        NextButton.IsEnabled = page.NextEnabled;
+        CancelButton.IsEnabled = page.CancelEnabled;
+    }
 
-	private void OnNext(object? sender, RoutedEventArgs e)
-	{
-		if (_index == _pages.Count - 1)
-		{
-			Close();
-			return;
-		}
+    private void OnBack(object? sender, RoutedEventArgs e) {
+        if (_index > 0) {
+            ShowPage(_index - 1);
+        }
+    }
 
-		ShowPage(_index + 1);
-	}
+    private void OnNext(object? sender, RoutedEventArgs e) {
+        if (_index == _pages.Count - 1) {
+            _closeConfirmed = true;
+            Close();
+            return;
+        }
 
-	private void OnCancel(object? sender, RoutedEventArgs e)
-	{
-		Close();
-	}
+        ShowPage(_index + 1);
+    }
+
+    private async void OnCancel(object? sender, RoutedEventArgs e) {
+        if (await ConfirmExitAsync()) {
+            _closeConfirmed = true;
+            Close();
+        }
+    }
+
+    protected override async void OnClosing(WindowClosingEventArgs e) {
+        base.OnClosing(e);
+
+        // The finish page (and a confirmed exit) may simply close.
+        if (_closeConfirmed || CurrentPage is FinishPage) {
+            return;
+        }
+
+        e.Cancel = true;
+
+        if (await ConfirmExitAsync()) {
+            _closeConfirmed = true;
+            Close();
+        }
+    }
+
+    // Asks before leaving, and stops a running install first. True means the window may close.
+    private async Task<bool> ConfirmExitAsync() {
+        var page = CurrentPage;
+
+        if (page.IsBusy && !page.CanInterrupt) {
+            await MessageDialog.ShowAsync(this, Strings.WaitForPatch);
+            return false;
+        }
+
+        if (!await MessageDialog.AskAsync(this, Strings.ExitQuestion)) {
+            return false;
+        }
+
+        // The patcher may have started while the question was open.
+        if (page.IsBusy && !page.CanInterrupt) {
+            await MessageDialog.ShowAsync(this, Strings.WaitForPatch);
+            return false;
+        }
+
+        await page.StopAsync();
+        return true;
+    }
 }

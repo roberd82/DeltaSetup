@@ -1,0 +1,192 @@
+using System.ComponentModel;
+
+namespace DeltaSetup.Core;
+
+public sealed class Installer(IInstallEnvironment environment, InstallSources? sources = null) {
+    private readonly InstallSources _sources = sources ?? InstallSources.Default;
+
+    // Cancelling throws OperationCanceledException; every other outcome is an InstallResult.
+    public async Task<InstallResult> RunAsync(WizardState state, IProgress<InstallProgress>? progress,
+                                              IProgress<string>? output, CancellationToken ct) {
+        ct.ThrowIfCancellationRequested();
+
+        var startedUtc = DateTime.UtcNow.AddSeconds(-5);    // clocks and file timestamps can differ a little
+        using var workspace = Workspace.Create();
+
+        try {
+            // 1. Fetch everything first, so a network problem leaves the game untouched.
+            var lang = state.SkipLangFiles
+                ? null
+                : await AcquireAsync(OfflineKind.Lang, InstallItem.Lang, _sources.Lang, workspace, progress, ct);
+            var scripts = await AcquireAsync(OfflineKind.Scripts, InstallItem.Scripts, _sources.Scripts, workspace, progress, ct);
+            var borders = state.NeedsBorders
+                ? await AcquireAsync(OfflineKind.Borders, InstallItem.Borders, _sources.Borders, workspace, progress, ct)
+                : null;
+            var overrides = await AcquireOverridesAsync(state.Platform, workspace, progress, ct);
+
+            // 2. The patcher itself
+            ct.ThrowIfCancellationRequested();
+            string patcher;
+
+            try {
+                progress?.Report(new InstallProgress(InstallStep.Extracting, InstallItem.Patcher));
+                patcher = await environment.PreparePatcherAsync(workspace, ct);
+            } catch (Exception ex) when (ex is not OperationCanceledException) {
+                return InstallResult.Failed(InstallFailure.PatcherMissing, Describe(ex));
+            }
+
+            if (state.Platform.NeedsApktool) {
+                await PlaceApktoolAsync(patcher, ct);
+            }
+
+            // 3. Unpack. The language files go straight into the game (or output) folder.
+            if (lang != null) {
+                await ExtractAsync(lang, InstallPaths.LangDestination(state), InstallItem.Lang, 0, 0, progress, ct);
+            }
+
+            await ExtractAsync(scripts, workspace.Scripts, InstallItem.Scripts, 0, 0, progress, ct);
+
+            if (borders != null) {
+                await ExtractAsync(borders, workspace.Borders, InstallItem.Borders, 0, 0, progress, ct);
+            }
+
+            var overrideDirs = new List<string>();
+
+            for (var i = 0; i < overrides.Count; i++) {
+                var dir = workspace.Override(i);
+                await ExtractAsync(overrides[i], dir, InstallItem.Override, i + 1, overrides.Count, progress, ct);
+                overrideDirs.Add(dir);
+            }
+
+            // 4. Patch
+            ct.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallStep.Patching, InstallItem.None));
+            var args = PatcherArgs.Build(state, workspace.Scripts, overrideDirs);
+            PatcherResult result;
+
+            try {
+                result = await PatcherRunner.RunAsync(patcher, args, output, ct);
+            } catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException) {
+                return InstallResult.Failed(InstallFailure.PatcherStart, Describe(ex));
+            }
+
+            if (result.Succeeded) {
+                return InstallResult.Success;
+            }
+
+            var log = PatcherLog.Find(state.GamePath, startedUtc);
+            return new InstallResult(InstallFailure.PatcherExit, log?.FirstLine, result.ExitCode, log?.Path);
+        } catch (DownloadException ex) {
+            return InstallResult.Failed(InstallFailure.Download, Describe(ex));
+        } catch (ExtractException ex) {
+            return InstallResult.Failed(InstallFailure.Extract, Describe(ex));
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            return InstallResult.Failed(InstallFailure.Files, Describe(ex));
+        }
+    }
+
+    // Offline file next to the installer (if the user accepts it), otherwise a download.
+    private async Task<string> AcquireAsync(OfflineKind kind, InstallItem item, DownloadSource source,
+                                            Workspace workspace, IProgress<InstallProgress>? progress,
+                                            CancellationToken ct) {
+        var offline = Path.Combine(environment.OfflineFolder, source.FileName);
+
+        if (File.Exists(offline) && await environment.UseOfflineAsync(kind)) {
+            var copy = Path.Combine(workspace.Downloads, source.FileName);
+            await Task.Run(() => File.Copy(offline, copy, overwrite: true), ct);
+            return copy;
+        }
+
+        return await DownloadAsync(source, item, 0, 0, workspace, progress, ct);
+    }
+
+    private static Task<string> DownloadAsync(DownloadSource source, InstallItem item, int index, int count,
+                                              Workspace workspace, IProgress<InstallProgress>? progress,
+                                              CancellationToken ct) {
+        var adapter = new ProgressAdapter<TransferProgress>(transfer => progress?.Report(new InstallProgress(
+            InstallStep.Downloading, item,
+            transfer.TotalBytes is > 0 ? (double)transfer.BytesReceived / transfer.TotalBytes.Value : null,
+            index, count)));
+
+        return Downloader.DownloadAsync(source, workspace.Downloads, adapter, ct);
+    }
+
+    // Offline override archives replace the platform's own downloads when the user accepts them.
+    private async Task<List<string>> AcquireOverridesAsync(PlatformInfo platform, Workspace workspace,
+                                                           IProgress<InstallProgress>? progress,
+                                                           CancellationToken ct) {
+        var result = new List<string>();
+        var offline = FindOfflineOverrides(environment.OfflineFolder);
+
+        if (offline.Count > 0 && await environment.UseOfflineAsync(OfflineKind.Overrides)) {
+            foreach (var (index, path) in offline) {
+                var copy = Path.Combine(workspace.Downloads, $"override_{index}.7z");
+                await Task.Run(() => File.Copy(path, copy, overwrite: true), ct);
+                result.Add(copy);
+            }
+
+            return result;
+        }
+
+        for (var i = 0; i < platform.OverrideUrls.Count; i++) {
+            var source = Sources.Override(i, platform.OverrideUrls[i]);
+            result.Add(await DownloadAsync(source, InstallItem.Override, i + 1, platform.OverrideUrls.Count,
+                                           workspace, progress, ct));
+        }
+
+        return result;
+    }
+
+    // override_<n>.7z files next to the installer, in numeric order; a lone override.7z counts as number 0.
+    internal static IReadOnlyList<(int Index, string Path)> FindOfflineOverrides(string folder) {
+        var found = new List<(int Index, string Path)>();
+
+        if (!Directory.Exists(folder)) {
+            return found;
+        }
+
+        foreach (var path in Directory.EnumerateFiles(folder, "override_*.7z")) {
+            var number = Path.GetFileNameWithoutExtension(path)["override_".Length..];
+
+            if (int.TryParse(number, out var index) && index >= 0) {
+                found.Add((index, path));
+            }
+        }
+
+        if (found.Count == 0) {
+            var single = Path.Combine(folder, "override.7z");
+
+            if (File.Exists(single)) {
+                found.Add((0, single));
+            }
+        }
+
+        found.Sort((a, b) => a.Index.CompareTo(b.Index));
+        return found;
+    }
+
+    private async Task PlaceApktoolAsync(string patcherExe, CancellationToken ct) {
+        var folder = Path.GetDirectoryName(patcherExe)!;
+        var offline = Path.Combine(environment.OfflineFolder, "apktool.jar");
+
+        if (File.Exists(offline) && await environment.UseOfflineAsync(OfflineKind.Apktool)) {
+            File.Copy(offline, Path.Combine(folder, "apktool.jar"), overwrite: true);
+        } else {
+            await environment.PlaceApktoolAsync(folder, ct);
+        }
+    }
+
+    private static Task ExtractAsync(string archive, string destination, InstallItem item, int index, int count,
+                                     IProgress<InstallProgress>? progress, CancellationToken ct) {
+        var adapter = new ProgressAdapter<ExtractProgress>(extract => progress?.Report(new InstallProgress(
+            InstallStep.Extracting, item,
+            extract.Total > 0 ? (double)extract.Done / extract.Total : null,
+            index, count)));
+
+        return ArchiveExtractor.ExtractAsync(archive, destination, adapter, ct);
+    }
+
+    private static string Describe(Exception ex) {
+        return ex.InnerException == null ? ex.Message : $"{ex.Message} ({ex.InnerException.Message})";
+    }
+}

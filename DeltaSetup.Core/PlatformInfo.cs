@@ -14,7 +14,10 @@ public sealed record PlatformInfo(
 	bool NeedsOutputPath,               // user picks an output folder
 	GameSource Source,                  // what a valid game folder looks like
 	IReadOnlyList<string> OverrideUrls  // .7z files merged into the scripts folder
-);
+) {
+	// Android builds need apktool.jar (and Java) next to the patcher.
+	public bool NeedsApktool => CliFlag == "--droid";
+}
 
 public static class Platforms {
 	public static readonly PlatformInfo Windows = new(

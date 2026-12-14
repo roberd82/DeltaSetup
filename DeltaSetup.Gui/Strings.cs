@@ -1,4 +1,5 @@
 using System;
+using DeltaSetup.Core;
 
 namespace DeltaSetup.Gui;
 
@@ -74,4 +75,87 @@ public static class Strings
                 : OperatingSystem.IsLinux()
                     ? "~/.local/share/Steam/steamapps/common/DELTARUNE"
                     : throw new PlatformNotSupportedException();
+    
+    // Shell
+    public const string Yes = "Yes";
+    public const string No = "No";
+    public const string Ok = "OK";
+    public const string ExitQuestion =
+        "The installation is not complete. If you exit, the translation will not be installed.\n\n" +
+        "You can complete the installation by running the setup program later.\n\n" +
+        "Do you want to exit the setup program?";
+    public const string WaitForPatch = "The patch is being applied. Please wait until it has finished.";
+
+    // Progress page
+    public const string ProgressTitle = "Performing the installation";
+    public const string ProgressSubtitle = "Please wait...";
+    public const string InstallFailedTitle = "Installation failed";
+    public const string InstallFailedSubtitle = "The installation could not be completed.";
+
+    public const string DownloadingLang = "Downloading language files...";
+    public const string DownloadingScripts = "Downloading scripts...";
+    public const string DownloadingBorders = "Downloading borders...";
+    public const string DownloadingOverride = "Downloading override";
+    public const string ExtractingPatcher = "Unpacking the patcher...";
+    public const string ExtractingLang = "Unpacking language files...";
+    public const string ExtractingScripts = "Unpacking scripts...";
+    public const string ExtractingBorders = "Unpacking borders...";
+    public const string ExtractingOverride = "Unpacking override";
+    public const string Patching = "Applying the patch...";
+
+    public static string ProgressText(InstallProgress p) {
+        return (p.Step, p.Item) switch {
+            (InstallStep.Downloading, InstallItem.Lang) => DownloadingLang,
+            (InstallStep.Downloading, InstallItem.Scripts) => DownloadingScripts,
+            (InstallStep.Downloading, InstallItem.Borders) => DownloadingBorders,
+            (InstallStep.Downloading, InstallItem.Override) => $"{DownloadingOverride} {p.Index}/{p.Count}",
+            (InstallStep.Extracting, InstallItem.Patcher) => ExtractingPatcher,
+            (InstallStep.Extracting, InstallItem.Lang) => ExtractingLang,
+            (InstallStep.Extracting, InstallItem.Scripts) => ExtractingScripts,
+            (InstallStep.Extracting, InstallItem.Borders) => ExtractingBorders,
+            (InstallStep.Extracting, InstallItem.Override) => $"{ExtractingOverride} {p.Index}",
+            (InstallStep.Patching, _) => Patching,
+            _ => ""
+        };
+    }
+
+    // Questions about files next to the installer
+    public static string OfflineQuestion(OfflineKind kind) {
+        return kind switch {
+            OfflineKind.Lang => "lang.7z file found next to installer. Use it instead of downloading it?",
+            OfflineKind.Scripts => "scripts.7z file found next to installer. Use it instead of downloading it?",
+            OfflineKind.Borders => "borders.7z file found next to installer. Use it instead of downloading it?",
+            OfflineKind.Apktool => "apktool.jar file found next to installer. Use it instead of the bundled version?",
+            _ => "Override file(s) found next to installer. Use them instead of downloading?"
+        };
+    }
+
+    // Failures
+    public const string DownloadFailed = "An error occurred while downloading files: ";
+    public const string InstallError = "An error occurred during installation: ";
+    public const string FilesLocked =
+        "Unable to unpack the files - they cannot be accessed, possibly because they are being used by another process.";
+    public const string ReadOnlyHint =
+        "If the game folder has the \"Read-only\" attribute, then remove it (don't forget to \"Apply\") and try again.";
+    public const string PatcherStartFailed = "Failed to start patcher.";
+    public const string PatchFailed = "Error applying patch: ";
+    public const string PatchFailedLog = "The installer log is saved to the file";
+    public const string PatchFailedCode = "Error applying patch, error code: ";
+
+    public static string DescribeFailure(InstallResult result) {
+        return result.Failure switch {
+            InstallFailure.Download => DownloadFailed + result.Detail,
+            InstallFailure.Files => FilesLocked + "\n" + ReadOnlyHint + "\n\n" + result.Detail,
+            InstallFailure.PatcherMissing or InstallFailure.PatcherStart => PatcherStartFailed + "\n" + result.Detail,
+            InstallFailure.PatcherExit => result.Detail != null
+                ? $"{PatchFailed}{result.Detail}\n\n{PatchFailedLog} \"{result.LogPath}\"."
+                : $"{PatchFailedCode}{result.ExitCode}.",
+            _ => InstallError + result.Detail
+        };
+    }
+
+    // Finish page
+    public const string FinishedHeading = $"Completing the\n{AppName} Setup Wizard";
+    public const string FinishedText1 = $"{AppName} has been installed on your computer,";
+    public const string FinishedText2 = "Click Finish to close the wizard.";
 }
