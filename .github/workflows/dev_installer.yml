@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - "README.MD"
       - ".gitignore"
+      - "setup.iss"
   workflow_dispatch:
 
 permissions:
