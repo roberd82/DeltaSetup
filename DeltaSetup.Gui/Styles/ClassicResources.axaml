@@ -27,6 +27,11 @@
             <SolidColorBrush x:Key="ThemeControlMidBrush">#E1E1E1</SolidColorBrush>
             <SolidColorBrush x:Key="ThemeBorderLowBrush">#ADADAD</SolidColorBrush>
             <SolidColorBrush x:Key="ThemeBorderMidBrush">#7A7A7A</SolidColorBrush>
+            
+            <SolidColorBrush x:Key="ClassicSunkenOuterDark">#A0A0A0</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicSunkenOuterLight">#FFFFFF</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicSunkenInnerDark">#696969</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicSunkenInnerLight">#E3E3E3</SolidColorBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
@@ -38,6 +43,11 @@
                 <GradientStop Color="#454545" Offset="0.5" />
                 <GradientStop Color="#454545" Offset="1" />
             </LinearGradientBrush>
+            
+            <SolidColorBrush x:Key="ClassicSunkenOuterDark">#151515</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicSunkenOuterLight">#555555</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicSunkenInnerDark">#000000</SolidColorBrush>
+            <SolidColorBrush x:Key="ClassicSunkenInnerLight">#333333</SolidColorBrush>
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>

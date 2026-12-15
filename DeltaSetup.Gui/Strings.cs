@@ -13,6 +13,15 @@ public static class Strings
     public const string InstallButton = "Install";
     public const string FinishButton = "Finish";
     
+    #region WelcomePage
+    public const string WelcomeTitle = "License Agreement";
+    public const string WelcomeSubtitle = $"Please review the license terms before installing\n{AppName}.";
+    public const string WelcomePageDown = "Press Page Down to see the rest of the agreement.";
+    public const string WelcomeBottomText = $"If you accept the terms of the agreement, click I Agree to continue. You must accept the agreement to install {AppName}.";
+    public const string WelcomeStartButton = "I Agree";
+    public const string WelcomeTxtMissing = "The welcome text could not be loaded (Assets/welcome.txt).";
+    #endregion
+    
     #region OptionsPage
     public const string OptionsTitle = "Choose components";
     public const string OptionsSubtitle = $"Choose which features of {AppName} you want to install.";
@@ -24,7 +33,7 @@ public static class Strings
     public const string ComponentMod = "Deltranslate mod";
     public const string ComponentModDescription = "The translation mod. It loads the downloaded translation. (Required)";
     public const string ComponentLang = "Language files";
-    public const string ComponentLangDescription = "Your translation. These are what get loaded by the translation mod. Only uncheck this if you know what you're doing.";
+    public const string ComponentLangDescription = "Your translation. This is what gets loaded by the translation mod. Only uncheck this if you know what you're doing.";
     public const string ComponentBorders = "Borders";
     public const string ComponentBordersDescription = "Adds the console-exclusive borders to the game. Only optional on PC.";
     

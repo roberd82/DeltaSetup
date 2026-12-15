@@ -139,4 +139,25 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    
+    <!-- Sunken edge around a single control, like the license box of a classic installer -->
+    <Style Selector="ContentControl.Sunken">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderThickness="1,1,0,0" BorderBrush="{DynamicResource ClassicSunkenOuterDark}">
+                    <Border BorderThickness="0,0,1,1" BorderBrush="{DynamicResource ClassicSunkenOuterLight}">
+                        <Border BorderThickness="1,1,0,0" BorderBrush="{DynamicResource ClassicSunkenInnerDark}">
+                            <Border BorderThickness="0,0,1,1" BorderBrush="{DynamicResource ClassicSunkenInnerLight}">
+                                <ContentPresenter Name="PART_ContentPresenter"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            </Border>
+                        </Border>
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
 </Styles>
