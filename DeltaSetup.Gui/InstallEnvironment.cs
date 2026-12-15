@@ -20,10 +20,6 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 		return EmbeddedPatcher.PrepareAsync(workspace, ct);
 	}
 
-	public Task PlaceApktoolAsync(string folder, CancellationToken ct) {
-		return EmbeddedPatcher.PlaceApktoolAsync(folder, ct);
-	}
-
 	private static string FindOfflineFolder() {
 		var exe = Environment.ProcessPath;
 

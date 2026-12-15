@@ -17,8 +17,6 @@ internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) 
             ? Task.FromResult(patcherPath)
             : Task.FromException<string>(PatcherError);
     }
-
-    public Task PlaceApktoolAsync(string folder, CancellationToken ct) => Task.CompletedTask;
 }
 
 [Collection("Processes")]
@@ -87,6 +85,43 @@ public sealed class InstallerTests : IDisposable {
         return script;
     }
 
+    private WizardState NewAndroidState() => new() {
+        Platform = Platforms.Android,
+        GamePath = _game,
+        OutputPath = Path.Combine(_tmp, "out"),
+        SkipLangFiles = true
+    };
+
+    [Fact]
+    public async Task Android_WithoutApktoolNextToInstaller_FailsBeforeAskingOrDownloadingAnything() {
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewAndroidState(), null, null, CancellationToken.None);
+
+        Assert.Equal(InstallFailure.ApktoolMissing, result.Failure);
+        Assert.Equal(_offline, result.Detail);
+        Assert.Empty(env.Asked);
+        Assert.Empty(Directory.GetFileSystemEntries(_game));
+    }
+
+    [Fact]
+    public async Task Android_WithApktoolNextToInstaller_CopiesItNextToThePatcher_WithoutAsking() {
+        await File.WriteAllTextAsync(Path.Combine(_offline, "apktool.jar"), "jar");
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        OfflineFile("borders.7z", ("border.png", "x"));
+        OfflineFile("override.7z", ("two.csx", "//"));
+        var patcher = MakeFakePatcher(0);
+        var env = new FakeEnvironment(_offline, patcher);
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewAndroidState(), null, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("jar", await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(patcher)!, "apktool.jar")));
+        Assert.Equal(new[] { OfflineKind.Scripts, OfflineKind.Borders, OfflineKind.Overrides }, env.Asked);
+    }
+    
     [Fact]
     public async Task Success_UnpacksLangIntoGameFolder_AndAsksAboutEachOfflineFile() {
         OfflineFile("lang.7z", ("lang/english.txt", "hi"));

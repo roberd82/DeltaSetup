@@ -3,6 +3,7 @@ using System.ComponentModel;
 namespace DeltaSetup.Core;
 
 public sealed class Installer(IInstallEnvironment environment, InstallSources? sources = null) {
+    private const string ApktoolFileName = "apktool.jar";
     private readonly InstallSources _sources = sources ?? InstallSources.Default;
 
     // Cancelling throws OperationCanceledException; every other outcome is an InstallResult.
@@ -14,6 +15,13 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
         using var workspace = Workspace.Create();
 
         try {
+            // 0. Android needs apktool.jar next to the installer. It is never bundled or downloaded,
+            //    so check for it before anything else happens.
+            var apktool = Path.Combine(environment.OfflineFolder, ApktoolFileName);
+
+            if (state.Platform.NeedsApktool && !File.Exists(apktool)) {
+                return InstallResult.Failed(InstallFailure.ApktoolMissing, environment.OfflineFolder);
+            }
             // 1. Fetch everything first, so a network problem leaves the game untouched.
             var lang = state.SkipLangFiles
                 ? null
@@ -36,7 +44,8 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             }
 
             if (state.Platform.NeedsApktool) {
-                await PlaceApktoolAsync(patcher, ct);
+                var target = Path.Combine(Path.GetDirectoryName(patcher)!, ApktoolFileName);
+                await Task.Run(() => File.Copy(apktool, target, overwrite: true), ct);
             }
 
             // 3. Unpack. The language files go straight into the game (or output) folder.
@@ -163,17 +172,6 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
 
         found.Sort((a, b) => a.Index.CompareTo(b.Index));
         return found;
-    }
-
-    private async Task PlaceApktoolAsync(string patcherExe, CancellationToken ct) {
-        var folder = Path.GetDirectoryName(patcherExe)!;
-        var offline = Path.Combine(environment.OfflineFolder, "apktool.jar");
-
-        if (File.Exists(offline) && await environment.UseOfflineAsync(OfflineKind.Apktool)) {
-            File.Copy(offline, Path.Combine(folder, "apktool.jar"), overwrite: true);
-        } else {
-            await environment.PlaceApktoolAsync(folder, ct);
-        }
     }
 
     private static Task ExtractAsync(string archive, string destination, InstallItem item, int index, int count,

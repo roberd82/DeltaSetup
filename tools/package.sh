@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."     # always work from the repo root
-[[ -f tools/PackPatcher.cs ]] || { echo "tools/PackPatcher.cs not found" >&2; exit 1; }
 
 rid="${1:?usage: tools/package.sh <rid>}"
 version="${VERSION:-0.0.0-dev}"

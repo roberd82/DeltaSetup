@@ -10,7 +10,7 @@ public sealed record PlatformInfo(
 	string Id,                          // lookup key for the localized dropdown label
 	string CliFlag,                     // extra CLI argument ("" = none)
 	bool RequiresGamePath,              // installer should look for the game
-	bool ForceBorders,                  // always pass --borders
+	bool? ForceBorders,                 // null = user decides; true/false = locked checked/unchecked
 	bool NeedsOutputPath,               // user picks an output folder
 	GameSource Source,                  // what a valid game folder looks like
 	IReadOnlyList<string> OverrideUrls  // .7z files merged into the scripts folder
@@ -21,14 +21,14 @@ public sealed record PlatformInfo(
 
 public static class Platforms {
 	public static readonly PlatformInfo Windows = new(
-		"PlatformWindows", "", true, false, false, GameSource.Windows, []);
+		"PlatformWindows", "", true, null, false, GameSource.Windows, []);
 
 	public static readonly PlatformInfo Android = new(
 		"PlatformAndroid", "--droid", false, true, true, GameSource.AnyKnown,
 		["https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"]);
 
 	public static readonly PlatformInfo Mac = new(
-		"PlatformMac", "--mac", false, false, false, GameSource.Mac, []);
+		"PlatformMac", "--mac", false, null, false, GameSource.Mac, []);
 
 	// Static fields initialize in textual order,
 	// so moving this above the fields would fill it with nulls.

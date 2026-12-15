@@ -84,4 +84,25 @@ public class PatcherArgsTests
         Assert.Throws<InvalidOperationException>(
             () => PatcherArgs.Build(state, Scripts, Array.Empty<string>()));
     }
+    
+    [Fact]
+    public void ForceBordersFalse_OverridesTheUsersChoice()
+    {
+        var state = NewState();
+        state.Platform = Platforms.Windows with { ForceBorders = false };
+        state.UseBorders = true;
+
+        Assert.False(state.NeedsBorders);
+        Assert.DoesNotContain("--borders", PatcherArgs.Build(state, Scripts, []));
+    }
+
+    [Fact]
+    public void ForceBordersNull_LeavesItToTheUser()
+    {
+        var state = NewState();
+
+        Assert.False(state.NeedsBorders);
+        state.UseBorders = true;
+        Assert.True(state.NeedsBorders);
+    }
 }

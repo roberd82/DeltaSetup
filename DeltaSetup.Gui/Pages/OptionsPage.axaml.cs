@@ -157,10 +157,9 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 	private void UpdatePlatformControls()
 	{
-		// Platforms that always need borders show the row ticked and locked.
-		bool forced = _ctx.State.Platform.ForceBorders;
-		_bordersRow.Box.IsChecked = forced || _ctx.State.UseBorders;
-		SetLocked(_bordersRow, forced);
+		var forced = _ctx.State.Platform.ForceBorders;
+		_bordersRow.Box.IsChecked = forced ?? _ctx.State.UseBorders;
+		SetLocked(_bordersRow, forced.HasValue);
 	}
 
 	private void OnPlatformChanged(object? sender, SelectionChangedEventArgs e)

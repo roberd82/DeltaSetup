@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Reflection;
 using System.Runtime;
 using System.Runtime.InteropServices;
@@ -209,7 +208,7 @@ internal class Program
                         _filesToPatch = [];
                         foreach (var entry in args[++i].Split(","))
                         {
-                            var lower = entry.ToLower().Trim();
+                            var lower = entry.ToLowerInvariant().Trim();
                             if (lower is "menu" or "chapter_select" or "selector" or "chapter0" or "ch0")
                                 _filesToPatch.TryAdd("Menu", "");
                             else if ((lower.StartsWith("chapter") || lower.StartsWith("ch")) && char.IsDigit(lower[^1]))
@@ -510,13 +509,6 @@ internal class Program
         return reader.ReadToEnd();
     }
     
-    /*private static void ExtractEmbeddedZip(string resourceName, string destinationDirectory)
-     {
-        using var stream = GetEmbeddedFileStream(resourceName);
-        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-        archive.ExtractToDirectory(destinationDirectory);
-    }*/
-    
     private static void RunCommand(string fileName, string arguments = "")
     {
         var startInfo = new ProcessStartInfo
@@ -672,11 +664,11 @@ internal class Program
         try
         {
             var scriptList = File.Exists(Path.Combine(scriptsPath, chapter, "scripts.json"))
-                            ? JsonSerializer.Deserialize<List<string>>(await File.ReadAllTextAsync(Path.Combine(scriptsPath, chapter, "scripts.json")))
+                            ? JsonSerializer.Deserialize(await File.ReadAllTextAsync(Path.Combine(scriptsPath, chapter, "scripts.json")), ScriptListContext.Default.ListString)
                             : [Path.Join(chapter, "Fix")];   // fallback
 
             WriteLine();
-            WriteLine($"===== {LocalizedText.ApplyPatch1} {chapter.ToUpper()} =====");
+            WriteLine($"===== {LocalizedText.ApplyPatch1} {chapter.ToUpperInvariant()} =====");
             WriteLine($"{LocalizedText.ApplyPatch2} {dataWinPath}");
 
             if (_addBorders && File.Exists(Path.Combine(scriptsPath, chapter, "borders.csx")))

@@ -1,17 +1,17 @@
 namespace DeltaSetup.Core;
 
-public enum OfflineKind { Lang, Scripts, Borders, Apktool, Overrides }
+public enum OfflineKind { Lang, Scripts, Borders, Overrides }
 
 public enum InstallStep { Downloading, Extracting, Patching }
 
-public enum InstallItem { None, Patcher, Lang, Scripts, Borders, Apktool, Override }
+public enum InstallItem { None, Patcher, Lang, Scripts, Borders, Override }
 
 // Fraction is 0..1, or null when the amount of work is unknown.
 // Index and Count (1-based) are only used for the numbered override archives.
 public readonly record struct InstallProgress(
     InstallStep Step, InstallItem Item, double? Fraction = null, int Index = 0, int Count = 0);
 
-public enum InstallFailure { None, Download, Extract, Files, PatcherMissing, PatcherStart, PatcherExit }
+public enum InstallFailure { None, Download, Extract, Files, PatcherMissing, PatcherStart, PatcherExit, ApktoolMissing }
 
 public sealed record InstallResult(
     InstallFailure Failure, string? Detail = null, int ExitCode = 0, string? LogPath = null) {
@@ -37,9 +37,6 @@ public interface IInstallEnvironment {
 
     // Gives back the path of a runnable patcher (embedded copy unpacked into the workspace).
     Task<string> PreparePatcherAsync(Workspace workspace, CancellationToken ct);
-
-    // Puts the bundled apktool.jar into the folder, if this build has one.
-    Task PlaceApktoolAsync(string folder, CancellationToken ct);
 }
 
 internal sealed class ProgressAdapter<T>(Action<T> handler) : IProgress<T> {

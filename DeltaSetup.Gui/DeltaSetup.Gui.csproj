@@ -35,8 +35,4 @@
   <ItemGroup Condition="'$(PatcherPackage)' != '' And Exists('$(PatcherPackage)')">
     <EmbeddedResource Include="$(PatcherPackage)" LogicalName="DeltaSetup.Patcher" />
   </ItemGroup>
-  <!-- Set by the build script: the apktool.jar to bundle (Android builds only need it). -->
-  <ItemGroup Condition="'$(ApktoolJar)' != '' And Exists('$(ApktoolJar)')">
-    <EmbeddedResource Include="$(ApktoolJar)" LogicalName="DeltaSetup.Apktool" />
-  </ItemGroup>
 </Project>

@@ -134,7 +134,6 @@ public static class Strings
             OfflineKind.Lang => "lang.7z file found next to installer. Use it instead of downloading it?",
             OfflineKind.Scripts => "scripts.7z file found next to installer. Use it instead of downloading it?",
             OfflineKind.Borders => "borders.7z file found next to installer. Use it instead of downloading it?",
-            OfflineKind.Apktool => "apktool.jar file found next to installer. Use it instead of the bundled version?",
             _ => "Override file(s) found next to installer. Use them instead of downloading?"
         };
     }
@@ -150,12 +149,18 @@ public static class Strings
     public const string PatchFailed = "Error applying patch: ";
     public const string PatchFailedLog = "The installer log is saved to the file";
     public const string PatchFailedCode = "Error applying patch, error code: ";
+    public const string ApktoolMissing =
+        "Installing for Android requires the file apktool.jar, which is not included with the installer.\n\n" +
+        "Download the latest apktool .jar from https://github.com/iBotPeaches/Apktool/releases, rename it to " +
+        "apktool.jar (remove the version number), put it in the same folder as the installer and try again.\n\n" +
+        "Expected folder:";
 
     public static string DescribeFailure(InstallResult result) {
         return result.Failure switch {
             InstallFailure.Download => DownloadFailed + result.Detail,
             InstallFailure.Files => FilesLocked + "\n" + ReadOnlyHint + "\n\n" + result.Detail,
             InstallFailure.PatcherMissing or InstallFailure.PatcherStart => PatcherStartFailed + "\n" + result.Detail,
+            InstallFailure.ApktoolMissing => ApktoolMissing + "\n" + result.Detail,
             InstallFailure.PatcherExit => result.Detail != null
                 ? $"{PatchFailed}{result.Detail}\n\n{PatchFailedLog} \"{result.LogPath}\"."
                 : $"{PatchFailedCode}{result.ExitCode}.",

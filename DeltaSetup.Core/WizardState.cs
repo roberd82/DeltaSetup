@@ -15,7 +15,7 @@ public sealed class WizardState
 	// true = selected for patching (Inno stored this inverted)
 	public bool[] ChapterSelected { get; } = CreateAllSelected();
 
-	public bool NeedsBorders => Platform.ForceBorders || UseBorders;
+	public bool NeedsBorders => Platform.ForceBorders ?? UseBorders;
 
 	private static bool[] CreateAllSelected()
 	{
