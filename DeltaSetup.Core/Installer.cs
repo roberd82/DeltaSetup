@@ -98,10 +98,10 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
     private async Task<string> AcquireAsync(OfflineKind kind, InstallItem item, DownloadSource source,
                                             Workspace workspace, IProgress<InstallProgress>? progress,
                                             CancellationToken ct) {
-        var offline = Path.Combine(environment.OfflineFolder, source.FileName);
+        var offline = ArchiveFormats.FindFile(environment.OfflineFolder, Path.GetFileNameWithoutExtension(source.FileName));
 
-        if (File.Exists(offline) && await environment.UseOfflineAsync(kind)) {
-            var copy = Path.Combine(workspace.Downloads, source.FileName);
+        if (offline != null && await environment.UseOfflineAsync(kind, Path.GetFileName(offline))) {
+            var copy = Path.Combine(workspace.Downloads, Path.GetFileName(offline));
             await Task.Run(() => File.Copy(offline, copy, overwrite: true), ct);
             return copy;
         }
@@ -127,9 +127,9 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
         var result = new List<string>();
         var offline = FindOfflineOverrides(environment.OfflineFolder);
 
-        if (offline.Count > 0 && await environment.UseOfflineAsync(OfflineKind.Overrides)) {
+        if (offline.Count > 0 && await environment.UseOfflineAsync(OfflineKind.Overrides, "")) {
             foreach (var (index, path) in offline) {
-                var copy = Path.Combine(workspace.Downloads, $"override_{index}.7z");
+                var copy = Path.Combine(workspace.Downloads, Path.GetFileName(path));
                 await Task.Run(() => File.Copy(path, copy, overwrite: true), ct);
                 result.Add(copy);
             }
@@ -146,32 +146,36 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
         return result;
     }
 
-    // override_<n>.7z files next to the installer, in numeric order; a lone override.7z counts as number 0.
+    // override_<n>.<archive> files next to the installer, in numeric order. If one number has several
+    // formats the best-ranked wins. A lone override.<archive> counts as number 0.
     internal static IReadOnlyList<(int Index, string Path)> FindOfflineOverrides(string folder) {
-        var found = new List<(int Index, string Path)>();
-
         if (!Directory.Exists(folder)) {
-            return found;
+            return [];
         }
 
-        foreach (var path in Directory.EnumerateFiles(folder, "override_*.7z")) {
-            var number = Path.GetFileNameWithoutExtension(path)["override_".Length..];
+        var best = new SortedDictionary<int, (int Rank, string Path)>();
 
-            if (int.TryParse(number, out var index) && index >= 0) {
-                found.Add((index, path));
+        foreach (var path in Directory.EnumerateFiles(folder, "override_*")) {
+            var name = Path.GetFileName(path);
+            var extension = ArchiveFormats.GetExtension(name);
+
+            if (extension == null || !int.TryParse(name["override_".Length..^extension.Length], out var index) || index < 0) {
+                continue;
+            }
+
+            var rank = ArchiveFormats.Rank(extension);
+
+            if (!best.TryGetValue(index, out var current) || rank < current.Rank) {
+                best[index] = (rank, path);
             }
         }
 
-        if (found.Count == 0) {
-            var single = Path.Combine(folder, "override.7z");
-
-            if (File.Exists(single)) {
-                found.Add((0, single));
-            }
+        if (best.Count > 0) {
+            return best.Select(pair => (pair.Key, pair.Value.Path)).ToList();
         }
 
-        found.Sort((a, b) => a.Index.CompareTo(b.Index));
-        return found;
+        var single = ArchiveFormats.FindFile(folder, "override");
+        return single == null ? [] : [(0, single)];
     }
 
     private static Task ExtractAsync(string archive, string destination, InstallItem item, int index, int count,

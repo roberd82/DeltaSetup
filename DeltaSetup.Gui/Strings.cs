@@ -37,6 +37,10 @@ public static class Strings
     public const string ComponentBorders = "Borders";
     public const string ComponentBordersDescription = "Adds the console-exclusive borders to the game. Only optional on PC.";
     
+    public const string AdvancedButton = "Advanced";
+    public const string AdvancedTitle = "Select Files to Patch";
+    public const string AdvancedIntro = "Only install the selected patches:";
+    public const string AdvancedBackups = "Back up original files";
     public static string ChapterName(int number) => "Chapter " + number;
     public const string MenuName = "Menu";
     #endregion
@@ -129,13 +133,10 @@ public static class Strings
     }
 
     // Questions about files next to the installer
-    public static string OfflineQuestion(OfflineKind kind) {
-        return kind switch {
-            OfflineKind.Lang => "lang.7z file found next to installer. Use it instead of downloading it?",
-            OfflineKind.Scripts => "scripts.7z file found next to installer. Use it instead of downloading it?",
-            OfflineKind.Borders => "borders.7z file found next to installer. Use it instead of downloading it?",
-            _ => "Override file(s) found next to installer. Use them instead of downloading?"
-        };
+    public static string OfflineQuestion(OfflineKind kind, string fileName) {
+        return kind == OfflineKind.Overrides
+            ? "Override file(s) found next to installer. Use them instead of downloading?"
+            : $"{fileName} file found next to installer. Use it instead of downloading it?";
     }
 
     // Failures
@@ -168,8 +169,9 @@ public static class Strings
         };
     }
 
-    // Finish page
+    #region FinishPage
     public const string FinishedHeading = $"Completing the\n{AppName} Setup Wizard";
     public const string FinishedText1 = $"{AppName} has been installed on your computer,";
     public const string FinishedText2 = "Click Finish to close the wizard.";
+    #endregion
 }

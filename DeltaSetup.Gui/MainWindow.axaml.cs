@@ -79,6 +79,13 @@ public partial class MainWindow : Window {
         NextButton.Content = page.NextText;
         NextButton.IsEnabled = page.NextEnabled;
         CancelButton.IsEnabled = page.CancelEnabled;
+        
+        ExtraButton.Content = page.ExtraButtonText;
+        ExtraButton.IsVisible = page.ExtraButtonText != null;
+    }
+    
+    private async void OnExtra(object? sender, RoutedEventArgs e) {
+        await CurrentPage.OnExtraButtonAsync();
     }
 
     private void OnBack(object? sender, RoutedEventArgs e) {

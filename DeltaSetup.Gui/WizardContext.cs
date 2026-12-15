@@ -5,7 +5,7 @@ namespace DeltaSetup.Gui;
 
 public sealed class WizardContext
 {
-	public WizardState State { get; } = new WizardState();
+	public WizardState State { get; } = new();
 	
 	// Set by the main window: moves the wizard to the next page.
 	public Action? GoNext { get; set; }

@@ -7,7 +7,7 @@ internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) 
 
     public string OfflineFolder => offlineFolder;
 
-    public Task<bool> UseOfflineAsync(OfflineKind kind) {
+    public Task<bool> UseOfflineAsync(OfflineKind kind, string fileName) {
         Asked.Add(kind);
         return Task.FromResult(OfflineAnswer);
     }

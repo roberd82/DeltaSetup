@@ -58,7 +58,7 @@ internal static class FsUtil
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			return Array.Empty<string>();
+			return [];
 		}
 	}
 }

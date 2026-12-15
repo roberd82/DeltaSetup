@@ -75,15 +75,17 @@
     </Grid>
 
     <!-- Buttons -->
-    <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
-                Margin="12,8,12,12" Orientation="Horizontal"
-                HorizontalAlignment="Right" Spacing="8">
-        <Button x:Name="BackButton"  Width="80"
-                HorizontalContentAlignment="Center" Click="OnBack" />
-        <Button x:Name="NextButton" Classes="default" Width="80"
-                HorizontalContentAlignment="Center" Click="OnNext" />
-        <Button x:Name="CancelButton" Width="80"
-                HorizontalContentAlignment="Center" Click="OnCancel" />
-    </StackPanel>
+    <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="12,8,12,12">
+            <!-- Left Aligned Buttons -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
+                    <Button x:Name="ExtraButton" MinWidth="80" IsVisible="False" Click="OnExtra" />
+            </StackPanel>
+            <!-- Right Aligned Buttons -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <Button x:Name="BackButton" Width="80" Click="OnBack" />
+                    <Button x:Name="NextButton" Width="80" Click="OnNext" Classes="default" />
+                    <Button x:Name="CancelButton" Width="80" Click="OnCancel" />
+            </StackPanel>
+    </Grid>
 </Grid>
 </Window>

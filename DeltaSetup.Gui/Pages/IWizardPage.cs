@@ -18,6 +18,11 @@ public interface IWizardPage
 
 	// False once the work has reached a point of no return (the patcher is running).
 	bool CanInterrupt => true;
+	
+	// Text of an extra button to the left of Back; null hides it.
+	string? ExtraButtonText => null;
+
+	Task OnExtraButtonAsync() => Task.CompletedTask;
 
 	// Cancels running work and completes when it has stopped.
 	Task StopAsync() => Task.CompletedTask;

@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DeltaSetup.Gui.Dialogs.AdvancedDialog"
+        Width="300" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource ClassicWindowBackground}">
+    <StackPanel Margin="16" Spacing="16">
+        <StackPanel Spacing="8">
+            <TextBlock x:Name="IntroText" TextWrapping="Wrap" />
+            <StackPanel x:Name="ChapterPanel" Spacing="4" Margin="8,0,0,0" />
+            <CheckBox x:Name="BackupsBox" Margin="0,8,0,0" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="OkButton" Classes="default" IsDefault="True" Width="80"
+                    HorizontalContentAlignment="Center" Click="OnOk" />
+            <Button x:Name="CancelButton" Width="80"
+                    HorizontalContentAlignment="Center" Click="OnCancel" />
+        </StackPanel>
+    </StackPanel>
+</Window>

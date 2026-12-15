@@ -29,11 +29,11 @@ public sealed record InstallSources(DownloadSource Lang, DownloadSource Scripts,
 
 // What the installer needs from the program around it.
 public interface IInstallEnvironment {
-    // The folder next to the installer, where offline files (lang.7z, ...) may lie.
+    // The folder next to the installer, where offline files (lang.7z, scripts.zip, ...) may lie.
     string OfflineFolder { get; }
 
     // "A file next to the installer was found. Use it instead of downloading?"
-    Task<bool> UseOfflineAsync(OfflineKind kind);
+    Task<bool> UseOfflineAsync(OfflineKind kind, string fileName);
 
     // Gives back the path of a runnable patcher (embedded copy unpacked into the workspace).
     Task<string> PreparePatcherAsync(Workspace workspace, CancellationToken ct);

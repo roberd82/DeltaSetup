@@ -80,4 +80,29 @@ public class ArchiveExtractorTests : IDisposable {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ArchiveExtractor.ExtractAsync(
             archive, Path.Combine(_tmp, "out"), null, cts.Token));
     }
+    
+    [Fact]
+    public async Task ExtractsZip() {
+        var archive = Archives.MakeZip(Path.Combine(_tmp, "a.zip"), ("one.txt", "1"), ("sub/two.txt", "2"));
+        var dest = Path.Combine(_tmp, "out");
+
+        await ArchiveExtractor.ExtractAsync(archive, dest, null, CancellationToken.None);
+
+        Assert.Equal("1", await File.ReadAllTextAsync(Path.Combine(dest, "one.txt")));
+        Assert.Equal("2", await File.ReadAllTextAsync(Path.Combine(dest, "sub", "two.txt")));
+    }
+
+    [Theory]
+    [InlineData("a.tar", false)]
+    [InlineData("a.tar.gz", true)]
+    [InlineData("a.tgz", true)]
+    public async Task ExtractsTarVariants(string name, bool gzip) {
+        var archive = Archives.MakeTar(Path.Combine(_tmp, name), gzip, ("one.txt", "1"), ("sub/two.txt", "2"));
+        var dest = Path.Combine(_tmp, "out");
+
+        await ArchiveExtractor.ExtractAsync(archive, dest, null, CancellationToken.None);
+
+        Assert.Equal("1", await File.ReadAllTextAsync(Path.Combine(dest, "one.txt")));
+        Assert.Equal("2", await File.ReadAllTextAsync(Path.Combine(dest, "sub", "two.txt")));
+    }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -6,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using DeltaSetup.Core;
+using DeltaSetup.Gui.Dialogs;
 
 namespace DeltaSetup.Gui.Pages;
 
@@ -26,6 +28,16 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 	public string Title => Strings.OptionsTitle;
 	public string Subtitle => Strings.OptionsSubtitle;
+	
+	public string? ExtraButtonText => Strings.AdvancedButton;
+
+	public async Task OnExtraButtonAsync()
+	{
+		if (TopLevel.GetTopLevel(this) is Window owner)
+		{
+			await AdvancedDialog.ShowAsync(owner, _ctx.State);
+		}
+	}
 
 	// Parameterless constructor only so the Rider previewer can instantiate the page.
 	public OptionsPage() : this(new WizardContext())

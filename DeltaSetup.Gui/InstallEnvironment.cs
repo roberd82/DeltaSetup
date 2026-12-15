@@ -12,8 +12,8 @@ namespace DeltaSetup.Gui;
 public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 	public string OfflineFolder { get; } = FindOfflineFolder();
 
-	public Task<bool> UseOfflineAsync(OfflineKind kind) {
-		return Dispatcher.UIThread.InvokeAsync(() => MessageDialog.AskAsync(owner, Strings.OfflineQuestion(kind)));
+	public Task<bool> UseOfflineAsync(OfflineKind kind, string fileName) {
+		return Dispatcher.UIThread.InvokeAsync(() => MessageDialog.AskAsync(owner, Strings.OfflineQuestion(kind, fileName)));
 	}
 
 	public Task<string> PreparePatcherAsync(Workspace workspace, CancellationToken ct) {
