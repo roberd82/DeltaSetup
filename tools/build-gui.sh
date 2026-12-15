@@ -28,7 +28,9 @@ fi
 dotnet run tools/PackPatcher.cs -- "$out/patcher/$exe" "$out/patcher.br"
 
 # 3. The GUI, with the patcher (and apktool, if given) embedded
-args=(-c Release -r "$rid" --self-contained -p:Version="$version" -p:PatcherPackage="$root/$out/patcher.br")
+args=(-c Release -r "$rid" --self-contained -p:Version="$version" -p:PatcherPackage="$root/$out/patcher.br"
+      -p:PublishTrimmed=true -p:DebuggerSupport=false -p:EventSourceSupport=false
+      -p:MetadataUpdaterSupport=false)
 
 if [[ -n "${APKTOOL_JAR:-}" ]]; then
     args+=(-p:ApktoolJar="$root/$APKTOOL_JAR")
@@ -36,7 +38,8 @@ fi
 
 # macOS gets a normal folder (signed as a whole inside the .app); the rest a single file.
 if [[ "$rid" != osx-* ]]; then
-    args+=(-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true)
+    args+=(-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+           -p:EnableCompressionInSingleFile=true)
 fi
 
 dotnet publish DeltaSetup.Gui/DeltaSetup.Gui.csproj "${args[@]}" -o "$out/gui"
