@@ -3,17 +3,15 @@ namespace DeltaSetup.Core;
 public static class GameValidator
 {
 	public const string ExecutableName = "DELTARUNE.exe";
-
-	// Full game = the exe plus chapter 5's data file (same rule as CheckDeltaruneLoc).
-	public static bool IsFullGameFolder(string? directory)
-	{
-		if (string.IsNullOrWhiteSpace(directory))
-		{
+	
+	// Valid = the exe and the menu's data file. Which chapters exist is detected by GameChapters.
+	public static bool IsWindowsGameFolder(string? directory) {
+		if (string.IsNullOrWhiteSpace(directory)) {
 			return false;
 		}
 
 		return File.Exists(Path.Combine(directory, ExecutableName))
-		       && File.Exists(Path.Combine(directory, "chapter5_windows", "data.win"));
+		       && File.Exists(Path.Combine(directory, "data.win"));
 	}
 	
 	private static readonly string[] KnownDataFiles = ["data.win", "game.ios", "game.unx", "game.win"];
@@ -25,7 +23,7 @@ public static class GameValidator
 		}
 
 		return platform.Source switch {
-			GameSource.Windows => IsFullGameFolder(path),
+			GameSource.Windows => IsWindowsGameFolder(path),
 			GameSource.Mac => IsMacGameFolder(path),
 			GameSource.AnyKnown => IsKnownGameFolder(path),
 			_ => false
@@ -52,23 +50,12 @@ public static class GameValidator
 	}
 
 	private static bool IsMacGameFolder(string path) {
-		var folder = ResolveGameFolder(path);
-
-		return File.Exists(Path.Combine(folder, "game.ios"))
-		       || HasChapterFolder(folder, "_mac");
+		return File.Exists(Path.Combine(ResolveGameFolder(path), "game.ios"));
 	}
 
 	private static bool IsKnownGameFolder(string path) {
 		var folder = ResolveGameFolder(path);
 
 		return KnownDataFiles.Any(name => File.Exists(Path.Combine(folder, name)));
-	}
-
-	private static bool HasChapterFolder(string folder, string suffix) {
-		try {
-			return Directory.EnumerateDirectories(folder, "chapter?" + suffix).Any();
-		} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-			return false;   // a missing folder throws DirectoryNotFoundException, which is an IOException
-		}
 	}
 }

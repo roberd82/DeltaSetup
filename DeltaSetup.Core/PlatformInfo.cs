@@ -1,8 +1,8 @@
 ﻿namespace DeltaSetup.Core;
 
 public enum GameSource {
-	Windows,    // DELTARUNE.exe plus chapter5_windows/data.win
-	Mac,        // DELTARUNE.app, its Contents/Resources folder, or a folder containing it
+	Windows,    // DELTARUNE.exe plus data.win
+	Mac,        // DELTARUNE.app, its Contents/Resources folder, or a folder containing it (needs game.ios)
 	AnyKnown    // any game build the patcher can detect by its data file
 }
 

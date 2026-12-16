@@ -14,23 +14,41 @@ public class GameValidatorTests : IDisposable {
 	[InlineData("")]
 	[InlineData("   ")]
 	public void EmptyPaths_AreRejected(string? path) {
-		Assert.False(GameValidator.IsFullGameFolder(path));
+		Assert.False(GameValidator.IsWindowsGameFolder(path));
 	}
-
 	[Fact]
-	public void ExeAndChapter5Data_AreAccepted() {
-		Directory.CreateDirectory(Path.Combine(_tmp, "chapter5_windows"));
+	public void ExeAndMenuData_AreAccepted() {
+		Directory.CreateDirectory(_tmp);
 		File.WriteAllText(Path.Combine(_tmp, "DELTARUNE.exe"), "");
-		File.WriteAllText(Path.Combine(_tmp, "chapter5_windows", "data.win"), "");
+		File.WriteAllText(Path.Combine(_tmp, "data.win"), "");
 
-		Assert.True(GameValidator.IsFullGameFolder(_tmp));
+		Assert.True(GameValidator.IsWindowsGameFolder(_tmp));
 	}
 
 	[Fact]
 	public void MissingExe_IsRejected() {
-		Directory.CreateDirectory(Path.Combine(_tmp, "chapter5_windows"));
-		File.WriteAllText(Path.Combine(_tmp, "chapter5_windows", "data.win"), "");
+		Directory.CreateDirectory(_tmp);
+		File.WriteAllText(Path.Combine(_tmp, "data.win"), "");
 
-		Assert.False(GameValidator.IsFullGameFolder(_tmp));
+		Assert.False(GameValidator.IsWindowsGameFolder(_tmp));
+	}
+
+	[Fact]
+	public void MissingMenuData_IsRejected_EvenWithChapterFolders() {
+		Directory.CreateDirectory(Path.Combine(_tmp, "chapter1_windows"));
+		File.WriteAllText(Path.Combine(_tmp, "DELTARUNE.exe"), "");
+		File.WriteAllText(Path.Combine(_tmp, "chapter1_windows", "data.win"), "");
+
+		Assert.False(GameValidator.IsWindowsGameFolder(_tmp));
+	}
+
+	[Fact]
+	public void Mac_NeedsTheMenuDataFileOnly() {
+		Directory.CreateDirectory(Path.Combine(_tmp, "chapter1_mac"));
+		File.WriteAllText(Path.Combine(_tmp, "chapter1_mac", "game.ios"), "");
+		Assert.False(GameValidator.IsValidGameFolder(Platforms.Mac, _tmp));
+
+		File.WriteAllText(Path.Combine(_tmp, "game.ios"), "");
+		Assert.True(GameValidator.IsValidGameFolder(Platforms.Mac, _tmp));
 	}
 }

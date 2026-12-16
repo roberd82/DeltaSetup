@@ -1,11 +1,10 @@
-using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DeltaSetup.Core;
+using DeltaSetup.Gui.Dialogs;
 
 namespace DeltaSetup.Gui.Pages;
 
@@ -16,6 +15,20 @@ public partial class GamePathPage : UserControl, IWizardPage
     public string Title => Strings.GamePathTitle;
     public string Subtitle => Strings.GamePathSubtitle;
     public string NextText => Strings.InstallButton;
+    
+    public string? ExtraButtonText => IsGamePathValid() ? Strings.AdvancedButton : null;
+
+    public async Task OnExtraButtonAsync()
+    {
+        if (TopLevel.GetTopLevel(this) is Window owner)
+        {
+            var state = _ctx.State;
+            state.SetPresentChapters(GameChapters.Detect(state.Platform, state.GamePath));
+            await AdvancedDialog.ShowAsync(owner, state);
+        }
+    }
+
+    // Only valid paths are detected, so typing through a broken path doesn't wipe the selection.
     
     private bool IsGamePathValid() {
         return GameValidator.IsValidGameFolder(_ctx.State.Platform, _ctx.State.GamePath);
@@ -53,7 +66,7 @@ public partial class GamePathPage : UserControl, IWizardPage
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
 
-        if (state.Platform.RequiresGamePath && !GameValidator.IsFullGameFolder(state.GamePath))
+        if (state.Platform.RequiresGamePath && !GameValidator.IsWindowsGameFolder(state.GamePath))
         {
             var found = GameLocator.Find();
 
@@ -90,6 +103,10 @@ public partial class GamePathPage : UserControl, IWizardPage
     private void OnGamePathChanged(object? sender, TextChangedEventArgs e)
     {
         _ctx.State.GamePath = (GamePathBox.Text ?? "").Trim();
+        if (IsGamePathValid())
+        {
+            _ctx.State.SetValidGamePath(_ctx.State.GamePath);
+        }
         UpdateStatus();
         _ctx.NotifyButtonsChanged();
     }

@@ -14,9 +14,9 @@ public class GameLocatorTests : IDisposable
 
     private static void MakeFullGame(string dir)
     {
-        Directory.CreateDirectory(Path.Combine(dir, "chapter5_windows"));
+        Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, "DELTARUNE.exe"), "");
-        File.WriteAllText(Path.Combine(dir, "chapter5_windows", "data.win"), "");
+        File.WriteAllText(Path.Combine(dir, "data.win"), "");
     }
 
     private static string VdfEscape(string path) => path.Replace("\\", "\\\\");
@@ -62,7 +62,7 @@ public class GameLocatorTests : IDisposable
         var game = Path.Combine(steam, "steamapps", "common", "DELTARUNE");
 
         Directory.CreateDirectory(game);
-        File.WriteAllText(Path.Combine(game, "DELTARUNE.exe"), "");   // no chapter5 data.win
+        File.WriteAllText(Path.Combine(game, "DELTARUNE.exe"), "");   // no data.win
 
         Assert.Null(GameLocator.FindInSteamRoots(new[] { steam }));
     }

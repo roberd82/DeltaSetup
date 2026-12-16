@@ -74,14 +74,14 @@ public static class GameLocator
         if (appId == SteamAppId && installDir.Length > 0)
         {
             var candidate = Path.Combine(steamapps, "common", installDir);
-            if (GameValidator.IsFullGameFolder(candidate))
+            if (GameValidator.IsWindowsGameFolder(candidate))
             {
                 return candidate;
             }
         }
 
         var fallback = Path.Combine(steamapps, "common", "DELTARUNE");
-        return GameValidator.IsFullGameFolder(fallback) ? fallback : null;
+        return GameValidator.IsWindowsGameFolder(fallback) ? fallback : null;
     }
 
     public static IEnumerable<string> GetSteamRoots()
@@ -174,7 +174,7 @@ public static class GameLocator
             foreach (var rel in relative)
             {
                 var candidate = Path.Combine(drive.RootDirectory.FullName, rel);
-                if (GameValidator.IsFullGameFolder(candidate))
+                if (GameValidator.IsWindowsGameFolder(candidate))
                 {
                     return candidate;
                 }

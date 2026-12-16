@@ -10,7 +10,7 @@ namespace DeltaSetup.Gui.Dialogs;
 
 public partial class AdvancedDialog : Window {
 	private readonly WizardState? _state;
-	private readonly List<CheckBox> _chapterBoxes = [];
+	private readonly List<(int Index, CheckBox Box)> _chapterBoxes = [];
 
 	// Parameterless constructor only so the previewer can instantiate the window.
 	public AdvancedDialog() {
@@ -27,12 +27,16 @@ public partial class AdvancedDialog : Window {
 		CancelButton.Content = Strings.CancelButton;
 
 		for (var i = 0; i < state.ChapterSelected.Length; i++) {
+			if (!state.ChapterPresent[i]) {
+				continue;   // not in this game folder, so there is nothing to patch
+			}
+
 			var box = new CheckBox {
 				Content = i == 0 ? Strings.MenuName : Strings.ChapterName(i),
 				IsChecked = state.ChapterSelected[i]
 			};
 			box.IsCheckedChanged += (_, _) => UpdateOk();
-			_chapterBoxes.Add(box);
+			_chapterBoxes.Add((i, box));
 			ChapterPanel.Children.Add(box);
 		}
 
@@ -50,14 +54,14 @@ public partial class AdvancedDialog : Window {
 
 	// The patcher refuses to run with nothing to patch, so OK needs at least one file ticked.
 	private void UpdateOk() {
-		OkButton.IsEnabled = _chapterBoxes.Any(box => box.IsChecked == true);
+		OkButton.IsEnabled = _chapterBoxes.Any(entry => entry.Box.IsChecked == true);
 	}
 
 	private void Apply() {
 		_state!.MakeBackups = BackupsBox.IsChecked == true;
 
-		for (var i = 0; i < _chapterBoxes.Count; i++) {
-			_state.ChapterSelected[i] = _chapterBoxes[i].IsChecked == true;
+		foreach (var (index, box) in _chapterBoxes) {
+			_state.ChapterSelected[index] = box.IsChecked == true;
 		}
 	}
 
