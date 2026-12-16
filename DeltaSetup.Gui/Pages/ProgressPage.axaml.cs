@@ -34,7 +34,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
     public bool CancelEnabled => _runState != RunState.Running || CanInterrupt;
 
     public bool IsBusy => _runState == RunState.Running;
-    public bool CanInterrupt => _step != InstallStep.Patching;
+    public bool CanInterrupt => _step is not (InstallStep.Patching or InstallStep.Restoring);
 
     public Task StopAsync() {
         _cts?.Cancel();

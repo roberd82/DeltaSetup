@@ -45,7 +45,7 @@
             <Grid ColumnDefinitions="Auto,*">
                     <!-- change RenderOptions.BitmapInterpolationMode to
                          "None" if logo is pixel-art -->
-                    <Image Grid.Column="0" Height="73" Margin="0"
+                    <Image Grid.Column="0" Height="74" Margin="0"
                            Source="avares://DeltaSetup.Gui/Assets/logo.png"
                            Stretch="Uniform"
                            RenderOptions.BitmapInterpolationMode="HighQuality" />

@@ -3,23 +3,38 @@ namespace DeltaSetup.Core;
 public static class GameChapters {
     private static readonly string[] ConsoleSuffixes = ["_switch", "_ps4", "_ps5", "_xbox"];
 
-    // Index 0 = menu, 1..5 = chapters: true when that part's data file exists in the game folder.
-    public static bool[] Detect(PlatformInfo platform, string path) {
-        var present = new bool[WizardState.ChapterCount];
+    private const string ChapterPrefix = "chapter";
+
+    // The parts (0 = menu, N = chapter N) whose data file exists in the game folder, in ascending order.
+    public static IReadOnlyList<int> Detect(PlatformInfo platform, string path) {
         var folder = GameValidator.ResolveGameFolder(path);
         var source = FindSource(platform.Source, folder);
 
         if (source == null) {
-            return present;
+            return [];
         }
 
         var (dataName, suffix) = source.Value;
-        present[0] = File.Exists(Path.Combine(folder, dataName));
+        var present = new List<int>();
 
-        for (var i = 1; i < present.Length; i++) {
-            present[i] = File.Exists(Path.Combine(folder, $"chapter{i}{suffix}", dataName));
+        if (File.Exists(Path.Combine(folder, dataName))) {
+            present.Add(0);
         }
 
+        try {
+            // Same discovery rule as the patcher: chapter<digit><suffix>.
+            foreach (var directory in Directory.EnumerateDirectories(folder, ChapterPrefix + "?" + suffix)) {
+                var digit = Path.GetFileName(directory)[ChapterPrefix.Length];
+
+                if (digit is >= '1' and <= '9' && File.Exists(Path.Combine(directory, dataName))) {
+                    present.Add(digit - '0');
+                }
+            }
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            // unreadable folder: report what was found so far
+        }
+
+        present.Sort();
         return present;
     }
 

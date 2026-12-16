@@ -24,7 +24,7 @@ public class GameChaptersTests : IDisposable {
         Touch("chapter3_windows", "data.win");
         Directory.CreateDirectory(Path.Combine(_tmp, "chapter2_windows"));   // folder without a data file
 
-        Assert.Equal([true, true, false, true, false, false], GameChapters.Detect(Platforms.Windows, _tmp));
+        Assert.Equal([0, 1, 3], GameChapters.Detect(Platforms.Windows, _tmp));
     }
 
     [Fact]
@@ -32,41 +32,49 @@ public class GameChaptersTests : IDisposable {
         Touch("game.ios");
         Touch("chapter2_mac", "game.ios");
 
-        Assert.Equal([true, false, true, false, false, false], GameChapters.Detect(Platforms.Android, _tmp));
+        Assert.Equal([0, 2], GameChapters.Detect(Platforms.Android, _tmp));
     }
 
     [Fact]
     public void NoMenuFile_MeansNothingIsPresent() {
         Touch("chapter1_windows", "data.win");
 
-        Assert.All(GameChapters.Detect(Platforms.Android, _tmp), present => Assert.False(present));
+        Assert.Empty(GameChapters.Detect(Platforms.Android, _tmp));
     }
 
     [Fact]
-    public void SetPresentChapters_DropsMissingChaptersFromTheSelection_AndKeepsDeselectedOnes() {
+    public void Windows_FindsChaptersBeyondFive() {
+        Touch("chapter6_windows", "data.win");
+
+        Assert.Equal([6], GameChapters.Detect(Platforms.Windows, _tmp));
+    }
+    
+    [Fact]
+    public void SetPresentParts_DropsDeselectionsOfMissingParts_AndKeepsTheRest() {
         var state = new WizardState();
-        state.ChapterSelected[1] = false;
+        state.DeselectedParts.UnionWith([1, 4]);
 
-        state.SetPresentChapters([true, true, true, false, false, false]);
+        state.SetPresentParts([0, 1, 2]);
 
-        Assert.Equal([true, false, true, false, false, false], state.ChapterSelected);
-        Assert.Equal([true, true, true, false, false, false], state.ChapterPresent);
+        Assert.Equal([0, 1, 2], state.PresentParts);
+        Assert.Equal([1], state.DeselectedParts.Order());
+        Assert.Equal([0, 2], state.SelectedParts);
     }
 
     [Fact]
     public void SetValidGamePath_ResetsOnANewFolder_AndKeepsTheSelectionOnTheSameOne() {
         var state = new WizardState();
         state.SetValidGamePath("/games/a");
-        state.ChapterSelected[2] = false;
+        state.DeselectedParts.Add(2);
 
         state.SetValidGamePath("/games/a/");   // same folder, trailing separator
-        Assert.False(state.ChapterSelected[2]);
+        Assert.Contains(2, state.DeselectedParts);
 
         state.SetValidGamePath("/games/b");    // a different valid folder
-        Assert.True(state.ChapterSelected[2]);
+        Assert.Empty(state.DeselectedParts);
 
-        state.ChapterSelected[2] = false;
+        state.DeselectedParts.Add(2);
         state.SetValidGamePath("/games/a");    // not the last valid folder any more
-        Assert.True(state.ChapterSelected[2]);
+        Assert.Empty(state.DeselectedParts);
     }
 }

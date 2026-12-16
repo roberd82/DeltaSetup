@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,5 +39,10 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 		}
 
 		return folder;
+	}
+	
+	public Task<bool> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
+		return Dispatcher.UIThread.InvokeAsync(() =>
+			MessageDialog.AskAsync(owner, Strings.RestoreBackupsQuestion(files, replacedIfDeclined)));
 	}
 }

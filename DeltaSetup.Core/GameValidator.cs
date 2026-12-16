@@ -14,7 +14,7 @@ public static class GameValidator
 		       && File.Exists(Path.Combine(directory, "data.win"));
 	}
 	
-	private static readonly string[] KnownDataFiles = ["data.win", "game.ios", "game.unx", "game.win"];
+	internal static readonly string[] KnownDataFiles = ["data.win", "game.ios", "game.unx", "game.win"];
 
 	// The check the page should use: it knows what each platform's folder looks like.
 	public static bool IsValidGameFolder(PlatformInfo platform, string? path) {

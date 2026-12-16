@@ -42,8 +42,8 @@ public class PatcherArgsTests
     public void DeselectedChapters_ProduceFilesList()
     {
         var state = NewState();
-        state.ChapterSelected[1] = false;
-        state.ChapterSelected[3] = false;
+        state.SetPresentParts([0, 1, 2, 3, 4, 5]);
+        state.DeselectedParts.UnionWith([1, 3]);
 
         var args = PatcherArgs.Build(state, Scripts, []);
 
@@ -60,8 +60,8 @@ public class PatcherArgsTests
         var state = NewState();
         state.MakeBackups = true;
         state.UseBorders = true;
-        Array.Fill(state.ChapterSelected, false);
-        state.ChapterSelected[0] = true;
+        state.SetPresentParts([0, 1, 2]);
+        state.DeselectedParts.UnionWith([1, 2]);
 
         var args = PatcherArgs.Build(state, Scripts, ["/tmp/o0", "/tmp/o1"]);
 
@@ -79,7 +79,8 @@ public class PatcherArgsTests
     public void NoChaptersSelected_Throws()
     {
         WizardState state = NewState();
-        Array.Fill(state.ChapterSelected, false);
+        state.SetPresentParts([0, 1]);
+        state.DeselectedParts.UnionWith([0, 1]);
 
         Assert.Throws<InvalidOperationException>(
             () => PatcherArgs.Build(state, Scripts, Array.Empty<string>()));

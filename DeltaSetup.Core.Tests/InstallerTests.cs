@@ -6,6 +6,17 @@ internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) 
     public Exception? PatcherError { get; set; }
 
     public string OfflineFolder => offlineFolder;
+    
+    public bool RestoreAnswer { get; set; } = true;
+    public List<string[]> RestoreOffered { get; } = [];
+
+    public List<bool> ReplaceWarnings { get; } = [];
+
+    public Task<bool> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
+        RestoreOffered.Add([.. files]);
+        ReplaceWarnings.Add(replacedIfDeclined);
+        return Task.FromResult(RestoreAnswer);
+    }
 
     public Task<bool> UseOfflineAsync(OfflineKind kind, string fileName) {
         Asked.Add(kind);
@@ -252,5 +263,80 @@ public sealed class InstallerTests : IDisposable {
         var found = Installer.FindOfflineOverrides(_offline);
 
         Assert.Equal(0, Assert.Single(found).Index);
+    }
+    
+    private void WriteBackupPair(string folder, string current, string backup) {
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "data.win"), current);
+        File.WriteAllText(Path.Combine(folder, "data.win.bak"), backup);
+    }
+
+    private WizardState NewStateWithoutLang() => new() { GamePath = _game, SkipLangFiles = true };
+
+    [Fact]
+    public async Task ExistingBackups_AreRestoredAndKept_WhenTheUserAgrees() {
+        WriteBackupPair(_game, "patched", "original");
+        WriteBackupPair(Path.Combine(_game, "chapter1_windows"), "patched1", "original1");
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("original", File.ReadAllText(Path.Combine(_game, "data.win")));
+        Assert.Equal("original1", File.ReadAllText(Path.Combine(_game, "chapter1_windows", "data.win")));
+        Assert.Equal("original", File.ReadAllText(Path.Combine(_game, "data.win.bak")));
+        Assert.Equal("original1", File.ReadAllText(Path.Combine(_game, "chapter1_windows", "data.win.bak")));
+        Assert.Single(env.RestoreOffered);
+        Assert.Equal(2, env.RestoreOffered[0].Length);
+    }
+
+    [Fact]
+    public async Task ExistingBackups_AreLeftAlone_WhenTheUserDeclines() {
+        WriteBackupPair(_game, "patched", "original");
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { RestoreAnswer = false };
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("patched", File.ReadAllText(Path.Combine(_game, "data.win")));
+        Assert.Equal("original", File.ReadAllText(Path.Combine(_game, "data.win.bak")));
+    }
+
+    [Fact]
+    public async Task Backups_AreNotRestored_WhenTheDownloadFails() {
+        WriteBackupPair(_game, "patched", "original");
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
+
+        Assert.Equal(InstallFailure.Download, result.Failure);
+        Assert.Equal("patched", File.ReadAllText(Path.Combine(_game, "data.win")));
+        Assert.True(File.Exists(Path.Combine(_game, "data.win.bak")));
+    }
+
+    [Fact]
+    public async Task NoPrompt_WhenThereAreNoBackups() {
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
+
+        await new Installer(env, Unreachable())
+            .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
+
+        Assert.Empty(env.RestoreOffered);
+    }
+
+    [Fact]
+    public void Find_IgnoresUnrelatedBakFiles() {
+        File.WriteAllText(Path.Combine(_game, "notes.txt.bak"), "x");
+        File.WriteAllText(Path.Combine(_game, "data.win.bak"), "x");
+
+        var found = BackupManager.Find(_game);
+
+        Assert.Equal(["data.win.bak"], found.Select(backup => backup.DisplayName));
     }
 }

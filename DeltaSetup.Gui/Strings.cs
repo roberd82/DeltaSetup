@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using DeltaSetup.Core;
 
 namespace DeltaSetup.Gui;
@@ -52,7 +54,7 @@ public static class Strings
     public const string GameFolderHeader = "Game Folder";
     public const string OutputFolderHeader = "Destination Folder";
     public const string Browse = "Browse...";
-    public const string GameNotFound = "Chapters 1-5 was not found in the default folders. Please specify the path manually.";
+    public const string GameNotFound = "DELTARUNE was not found in the default folders. Please specify the path manually.";
     public const string GameFolderInvalid = "The games's required files were not found in the specified folder!";
     #endregion
     
@@ -77,7 +79,7 @@ public static class Strings
             "PlatformMac" => "mac",
             _ => id
         };
-        return $"Select the folder containing the \"chapter1_{platform}\" ... \"chapter5_{platform}\" folders.";
+        return $"Select the folder containing the \"chapter1_{platform}\", \"chapter2_{platform}\", ... folders.";
     }
 
     public static string TypicalGamePath =>
@@ -88,6 +90,20 @@ public static class Strings
                 : OperatingSystem.IsLinux()
                     ? "~/.local/share/Steam/steamapps/common/DELTARUNE"
                     : throw new PlatformNotSupportedException();
+    
+    public const string RestoringBackups = "Restoring the original files...";
+    public const string RestoreFailed = "Failed to restore the backed-up files: ";
+
+    public static string RestoreBackupsQuestion(IReadOnlyList<string> files, bool replacedIfDeclined) {
+        var list = string.Join("\n", files.Select(file => "    " + file));
+
+        var ifNo = replacedIfDeclined
+            ? "Choose No to keep the current files. The existing backups will then be REPLACED by backups of the current files."
+            : "Choose No to keep the current files as they are. The existing backups will not be touched.";
+
+        return "Backups from a previous installation were found:\n\n" + list +
+               "\n\nRestore these original files before installing?\n" + ifNo;
+    }
     
     // Shell
     public const string Yes = "Yes";
@@ -127,6 +143,7 @@ public static class Strings
             (InstallStep.Extracting, InstallItem.Scripts) => ExtractingScripts,
             (InstallStep.Extracting, InstallItem.Borders) => ExtractingBorders,
             (InstallStep.Extracting, InstallItem.Override) => $"{ExtractingOverride} {p.Index}",
+            (InstallStep.Restoring, _) => RestoringBackups,
             (InstallStep.Patching, _) => Patching,
             _ => ""
         };
@@ -162,6 +179,7 @@ public static class Strings
             InstallFailure.Files => FilesLocked + "\n" + ReadOnlyHint + "\n\n" + result.Detail,
             InstallFailure.PatcherMissing or InstallFailure.PatcherStart => PatcherStartFailed + "\n" + result.Detail,
             InstallFailure.ApktoolMissing => ApktoolMissing + "\n" + result.Detail,
+            InstallFailure.Restore => RestoreFailed + result.Detail,
             InstallFailure.PatcherExit => result.Detail != null
                 ? $"{PatchFailed}{result.Detail}\n\n{PatchFailedLog} \"{result.LogPath}\"."
                 : $"{PatchFailedCode}{result.ExitCode}.",

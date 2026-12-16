@@ -26,17 +26,13 @@ public partial class AdvancedDialog : Window {
 		OkButton.Content = Strings.Ok;
 		CancelButton.Content = Strings.CancelButton;
 
-		for (var i = 0; i < state.ChapterSelected.Length; i++) {
-			if (!state.ChapterPresent[i]) {
-				continue;   // not in this game folder, so there is nothing to patch
-			}
-
+		foreach (var part in state.PresentParts) {
 			var box = new CheckBox {
-				Content = i == 0 ? Strings.MenuName : Strings.ChapterName(i),
-				IsChecked = state.ChapterSelected[i]
+				Content = part == 0 ? Strings.MenuName : Strings.ChapterName(part),
+				IsChecked = !state.DeselectedParts.Contains(part)
 			};
 			box.IsCheckedChanged += (_, _) => UpdateOk();
-			_chapterBoxes.Add((i, box));
+			_chapterBoxes.Add((part, box));
 			ChapterPanel.Children.Add(box);
 		}
 
@@ -60,8 +56,12 @@ public partial class AdvancedDialog : Window {
 	private void Apply() {
 		_state!.MakeBackups = BackupsBox.IsChecked == true;
 
-		foreach (var (index, box) in _chapterBoxes) {
-			_state.ChapterSelected[index] = box.IsChecked == true;
+		foreach (var (part, box) in _chapterBoxes) {
+			if (box.IsChecked == true) {
+				_state.DeselectedParts.Remove(part);
+			} else {
+				_state.DeselectedParts.Add(part);
+			}
 		}
 	}
 

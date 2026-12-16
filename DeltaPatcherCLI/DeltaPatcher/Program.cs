@@ -194,12 +194,6 @@ internal class Program
                     case "--make-backups":
                         _makeBackups = true;
                         break;
-                    case "--borders":
-                        _addBorders = true;
-                        // needs to be next to scripts folder
-                        if (i + 1 < args.Length && Directory.Exists(args[i + 1]))
-                            CopyDirectory(args[++i], Path.Join(ProgramTmpPath, "borders"));
-                        break;
                     case "--override" when i + 1 < args.Length:
                         overridePaths ??= [];
                         overridePaths.Add(args[++i]);
@@ -214,7 +208,16 @@ internal class Program
                             else if ((lower.StartsWith("chapter") || lower.StartsWith("ch")) && char.IsDigit(lower[^1]))
                                 _filesToPatch.TryAdd($"Chapter{lower[^1]}", $"chapter{lower[^1]}");
                         }
-
+                        break;
+                    case "--borders":
+                        _addBorders = true;
+                        // needs to be next to scripts folder
+                        if (i + 1 < args.Length && Directory.Exists(args[i + 1]))
+                            CopyDirectory(args[++i], Path.Join(ProgramTmpPath, "borders"));
+                        break;
+                    default:
+                        WriteLine("\"" + args[i] + "\"" + LocalizedText.UnknowArgument);
+                        Environment.Exit(1);
                         break;
                 }
             }

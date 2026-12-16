@@ -22,6 +22,13 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             if (state.Platform.NeedsApktool && !File.Exists(apktool)) {
                 return InstallResult.Failed(InstallFailure.ApktoolMissing, environment.OfflineFolder);
             }
+            
+            // 0b. Backups from an earlier run: ask now, but only restore once everything is fetched.
+            var backups = await Task.Run(() => BackupManager.Find(state), ct);
+            var restoreBackups = backups.Count > 0
+                                 && await environment.ConfirmRestoreBackupsAsync(
+                                     [.. backups.Select(backup => backup.DisplayName)], state.MakeBackups);
+            
             // 1. Fetch everything first, so a network problem leaves the game untouched.
             var lang = state.SkipLangFiles
                 ? null
@@ -46,6 +53,19 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             if (state.Platform.NeedsApktool) {
                 var target = Path.Combine(Path.GetDirectoryName(patcher)!, ApktoolFileName);
                 await Task.Run(() => File.Copy(apktool, target, overwrite: true), ct);
+            }
+            
+            // 2b. Put the original files back before anything is written to the game folder.
+            if (restoreBackups) {
+                ct.ThrowIfCancellationRequested();
+                progress?.Report(new InstallProgress(InstallStep.Restoring, InstallItem.Backups));
+
+                try {
+                    await BackupManager.RestoreAsync(backups, new ProgressAdapter<double>(fraction =>
+                        progress?.Report(new InstallProgress(InstallStep.Restoring, InstallItem.Backups, fraction))));
+                } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                    return InstallResult.Failed(InstallFailure.Restore, Describe(ex));
+                }
             }
 
             // 3. Unpack. The language files go straight into the game (or output) folder.

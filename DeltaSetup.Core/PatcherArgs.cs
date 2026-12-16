@@ -31,24 +31,16 @@ public static class PatcherArgs
 			args.Add("--make-backups");
 		}
 
-		var selected = new List<string>();
-		for (var i = 0; i < state.ChapterSelected.Length; i++)
-		{
-			if (state.ChapterSelected[i])
-			{
-				selected.Add("ch" + i);
+		// Nothing deselected means no --files at all: the patcher takes every part it finds.
+		if (state.DeselectedParts.Count > 0) {
+			var selected = state.SelectedParts;
+
+			if (selected.Count == 0) {
+				throw new InvalidOperationException("At least one chapter must be selected.");
 			}
-		}
 
-		if (selected.Count == 0)
-		{
-			throw new InvalidOperationException("At least one chapter must be selected.");
-		}
-
-		if (selected.Count < state.ChapterSelected.Length)
-		{
 			args.Add("--files");
-			args.Add(string.Join(",", selected));
+			args.Add(string.Join(",", selected.Select(part => "ch" + part)));
 		}
 
 		if (state.NeedsBorders)
