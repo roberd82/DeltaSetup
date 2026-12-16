@@ -352,6 +352,19 @@ internal class Program
                 await ApplyChapterPatch(gamePath, scriptsPath, chapter, dataWin);
             }
 
+            // don't overwrite the files until all others have been patched without issue
+            foreach (var value in _filesToPatch.Values)
+            {
+                var dataWin = Path.Combine(gamePath,
+                    value == ""
+                        ? SourcePlatform.DataName
+                        : Path.Join(value + SourcePlatform.Suffix, SourcePlatform.DataName)
+                );
+                
+                File.Delete(dataWin);
+                File.Move(dataWin + ".tmp", dataWin);
+            }
+
             // post-patch actions
             switch (_targetPlatform.Type)
             {
@@ -747,7 +760,7 @@ internal class Program
             }
             
             WriteLine(LocalizedText.ApplyPatch8);
-            await using (var fileStream = FileCreateNoReadOnly(dataWinPath))
+            await using (var fileStream = FileCreateNoReadOnly(dataWinPath + ".tmp"))
             {
                 UndertaleIO.Write(fileStream, data);
             }

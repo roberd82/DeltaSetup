@@ -70,7 +70,17 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
 
             // 3. Unpack. The language files go straight into the game (or output) folder.
             if (lang != null) {
-                await ExtractAsync(lang, InstallPaths.LangDestination(state), InstallItem.Lang, 0, 0, progress, ct);
+                var destination = InstallPaths.LangDestination(state);
+
+                // Replace an existing lang folder instead of merging into it, so files that
+                // the new translation no longer has don't stay behind.
+                var oldLang = Path.Combine(destination, InstallPaths.LangFolderName);
+
+                if (Directory.Exists(oldLang)) {
+                    await Task.Run(() => FsUtil.DeleteDirectory(oldLang), ct);
+                }
+
+                await ExtractAsync(lang, destination, InstallItem.Lang, 0, 0, progress, ct);
             }
 
             await ExtractAsync(scripts, workspace.Scripts, InstallItem.Scripts, 0, 0, progress, ct);

@@ -61,4 +61,13 @@ internal static class FsUtil
 			return [];
 		}
 	}
+	
+	// Deletes a folder even when it contains read-only files, which would make a plain delete fail.
+	public static void DeleteDirectory(string path) {
+		foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) {
+			File.SetAttributes(file, FileAttributes.Normal);
+		}
+
+		Directory.Delete(path, recursive: true);
+	}
 }

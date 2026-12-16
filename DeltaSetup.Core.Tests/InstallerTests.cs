@@ -339,4 +339,35 @@ public sealed class InstallerTests : IDisposable {
 
         Assert.Equal(["data.win.bak"], found.Select(backup => backup.DisplayName));
     }
+    
+    [Fact]
+    public async Task ExistingLangFolder_IsReplacedNotMerged() {
+        Directory.CreateDirectory(Path.Combine(_game, "lang"));
+        await File.WriteAllTextAsync(Path.Combine(_game, "lang", "old.txt"), "old");
+        OfflineFile("lang.7z", ("lang/english.txt", "hi"));
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewState(), null, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.False(File.Exists(Path.Combine(_game, "lang", "old.txt")));
+        Assert.Equal("hi", await File.ReadAllTextAsync(Path.Combine(_game, "lang", "english.txt")));
+    }
+
+    [Fact]
+    public async Task SkippingLangFiles_LeavesAnExistingLangFolderAlone() {
+        Directory.CreateDirectory(Path.Combine(_game, "lang"));
+        await File.WriteAllTextAsync(Path.Combine(_game, "lang", "old.txt"), "old");
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
+        var state = NewState();
+        state.SkipLangFiles = true;
+
+        var result = await new Installer(env, Unreachable()).RunAsync(state, null, null, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("old", await File.ReadAllTextAsync(Path.Combine(_game, "lang", "old.txt")));
+    }
 }

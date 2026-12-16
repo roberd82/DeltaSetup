@@ -29,12 +29,7 @@ public sealed class Workspace : IDisposable {
 		}
 
 		try {
-			// Extracted game files can be read-only, which would make the delete fail.
-			foreach (var file in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories)) {
-				File.SetAttributes(file, FileAttributes.Normal);
-			}
-
-			Directory.Delete(Root, true);
+			FsUtil.DeleteDirectory(Root);
 		} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
 			// Temp files only; the operating system cleans them up eventually.
 		}
