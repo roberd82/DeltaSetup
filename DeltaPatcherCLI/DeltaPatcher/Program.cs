@@ -341,14 +341,18 @@ internal class Program
                 await File.WriteAllTextAsync(codePath, codeChanges + moreChanges);
                 moreChangesName = "More" + moreChangesName;
             }
+            
+            if (_targetPlatform.Type == Platforms.Droid)
+            {
+                // Fail now rather than after all chapters are patched; also logs the Java version.
+                RunCommand("java", "-version");
+            }
 
             foreach (var (chapter, value) in _filesToPatch)
             {
                 var dataWin = value == ""
                     ? SourcePlatform.DataName
                     : Path.Join(value + SourcePlatform.Suffix, SourcePlatform.DataName);
-                if (_makeBackups)
-                    MakeBackup(gamePath, dataWin);
                 await ApplyChapterPatch(gamePath, scriptsPath, chapter, dataWin);
             }
 
@@ -361,22 +365,22 @@ internal class Program
                         : Path.Join(value + SourcePlatform.Suffix, SourcePlatform.DataName)
                 );
                 
-                File.Delete(dataWin);
-                File.Move(dataWin + ".tmp", dataWin);
+                RemoveReadOnlyAttr(dataWin);
+                
+                if (_makeBackups)
+                    File.Move(dataWin, dataWin + ".bak", overwrite: true);
+                
+                File.Move(dataWin + ".tmp", dataWin, overwrite: true);
             }
 
             // post-patch actions
             switch (_targetPlatform.Type)
             {
                 case Platforms.Droid:
-                    var apktoolPath = Path.Join(Path.GetTempPath(), "apktool.jar");
-                    if (!File.Exists(apktoolPath))
-                        // check besides executable if not in temp directory
-                        apktoolPath = Path.Join(Path.GetDirectoryName(Environment.ProcessPath), "apktool.jar");
+                    var apktoolPath = Path.Join(Path.GetDirectoryName(Environment.ProcessPath), "apktool.jar");
 
                     if (!File.Exists(apktoolPath))
-                        // can't proceed without apktool
-                        throw new FileNotFoundException("ERROR: apktool.jar not present!");
+                        throw new FileNotFoundException(LocalizedText.ApkToolMissing);
                     
                     var outputDir = Path.Join(outputPath, "packs");
                     Directory.CreateDirectory(outputDir);
@@ -419,7 +423,7 @@ internal class Program
                             chapter == "Menu" && _filesToPatch.Count > 1
                                     ? xml.Replace("android:largeHeap=\"true\"", "")
                                     : xml);
-                        RunCommand("java", $"-jar \"{apktoolPath}\" b \"{chWorkDir}\" -o \"{Path.Join(outputDir, fileName)}.pack\"");
+                        RunCommand("java", "-jar", apktoolPath, "b", chWorkDir, "-o", $"{Path.Join(outputDir, fileName)}.pack");
                         WriteLine(LocalizedText.Done1);
                         DeleteDirectoryNoReadOnly(chWorkDir, true);
                     }
@@ -447,6 +451,19 @@ internal class Program
         catch (Exception ex)
         {
             ConsoleQuickEditSwitcher.SwitchQuickMode(true);
+
+            // clean up .tmp files on failure
+            foreach (var value in _filesToPatch.Values)
+            {
+                var dataWin = Path.Combine(gamePath,
+                    value == ""
+                        ? SourcePlatform.DataName
+                        : Path.Join(value + SourcePlatform.Suffix, SourcePlatform.DataName)
+                ) + ".tmp";
+
+                if (File.Exists(dataWin))
+                    File.Delete(dataWin);
+            }
 
             if (ex is ScriptException)
             {
@@ -525,19 +542,44 @@ internal class Program
         return reader.ReadToEnd();
     }
     
-    private static void RunCommand(string fileName, string arguments = "")
+    private static void RunCommand(string fileName, params string[] arguments)
     {
         var startInfo = new ProcessStartInfo
         {
             FileName = fileName,
-            Arguments = arguments,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
 
-        using var process = Process.Start(startInfo);
-        process?.WaitForExit();
+        foreach (var argument in arguments)
+            startInfo.ArgumentList.Add(argument);
+
+        using var process = Process.Start(startInfo)
+                            ?? throw new InvalidOperationException($"\"{fileName}\" could not be started.");
+
+        // Read both streams while the program runs: a pipe nobody reads blocks it forever.
+        // The two handlers run on different threads, hence the lock around the shared log.
+        var sync = new object();
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data != null)
+                lock (sync)
+                    WriteLine(e.Data);
+        };
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data != null)
+                lock (sync)
+                    WriteLine(e.Data);
+        };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        process.WaitForExit();   // also waits until both streams are fully read
+
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"\"{fileName}\" failed with exit code {process.ExitCode}.");
     }
 
     private static void MakeBackup(string path, string file)

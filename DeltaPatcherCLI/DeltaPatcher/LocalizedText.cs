@@ -44,5 +44,6 @@
         public const string Done1               = "Done!";
         public const string BordersError1       = "The borders directory was not found!";
         public const string UnknowArgument      = " is an unknow argument! Exiting pathcer...";
+        public const string ApkToolMissing      = "ERROR: apktool.jar not present next to the patcher!";
     }
 }

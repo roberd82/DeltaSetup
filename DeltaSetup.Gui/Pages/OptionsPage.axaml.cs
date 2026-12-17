@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -26,6 +27,12 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 	public string Title => Strings.OptionsTitle;
 	public string Subtitle => Strings.OptionsSubtitle;
+	
+	private bool? _javaAvailable;   // null = not needed, or still being checked
+	private int _javaCheckId;
+
+	// Android runs apktool through Java, so without it there is nothing to continue to.
+	public bool NextEnabled => !_ctx.State.Platform.NeedsApktool || _javaAvailable == true;
 
 	// Parameterless constructor only so the Rider previewer can instantiate the page.
 	public OptionsPage() : this(new WizardContext())
@@ -39,6 +46,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 		IntroText.Text = Strings.ComponentsIntro;
 		PlatformLabel.Text = Strings.PlatformLabel;
+		JavaMessage.Text = Strings.JavaMissing;
 		ComponentsGroup.Header = Strings.ComponentsLabel;
 		DescriptionGroup.Header = Strings.DescriptionLabel;
 
@@ -68,6 +76,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 	{
 		// So Space/Enter work immediately, without clicking the list first.
 		ComponentList.Focus();
+		_ = RefreshJavaAsync();
 	}
 
 	private void BuildPlatformCombo()
@@ -170,6 +179,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 		{
 			_ctx.State.Platform = Platforms.All[index];
 			UpdatePlatformControls();
+			_ = RefreshJavaAsync();
 		}
 	}
 
@@ -198,5 +208,26 @@ public partial class OptionsPage : UserControl, IWizardPage
 				row.OnChanged?.Invoke(row.Box.IsChecked == true);
 			}
 		}
+	}
+	
+	private async Task RefreshJavaAsync() {
+		var id = ++_javaCheckId;
+		_javaAvailable = null;
+		JavaMessage.IsVisible = false;
+		_ctx.NotifyButtonsChanged();
+
+		if (!_ctx.State.Platform.NeedsApktool) {
+			return;
+		}
+
+		var available = await JavaCheck.IsAvailableAsync();
+
+		if (id != _javaCheckId) {
+			return;   // the platform changed while the check was running
+		}
+
+		_javaAvailable = available;
+		JavaMessage.IsVisible = !available;
+		_ctx.NotifyButtonsChanged();
 	}
 }

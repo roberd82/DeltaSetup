@@ -11,6 +11,7 @@
             <StackPanel x:Name="PlatformPanel" Grid.Column="0" Spacing="4">
                 <TextBlock x:Name="PlatformLabel" TextWrapping="Wrap" />
                 <ComboBox x:Name="PlatformCombo" HorizontalAlignment="Stretch" />
+                <TextBlock x:Name="JavaMessage" TextWrapping="Wrap" IsVisible="False" Foreground="IndianRed" />
             </StackPanel>
 
             <!-- Column 2: component list -->

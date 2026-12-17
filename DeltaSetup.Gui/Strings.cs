@@ -47,6 +47,8 @@ public static class Strings
     public const string MenuName = "Menu";
     #endregion
     
+    public const string JavaMissing = "Java was not found in PATH, but installing for Android needs it. Install Java and restart the installer.";
+    
     #region GamePathPage
     public const string GamePathTitle = "Choose Location";
     public const string GamePathSubtitle = "Choose the folder in which the game is installed.";
@@ -180,6 +182,7 @@ public static class Strings
             InstallFailure.PatcherMissing or InstallFailure.PatcherStart => PatcherStartFailed + "\n" + result.Detail,
             InstallFailure.ApktoolMissing => ApktoolMissing + "\n" + result.Detail,
             InstallFailure.Restore => RestoreFailed + result.Detail,
+            InstallFailure.JavaMissing => JavaMissing,
             InstallFailure.PatcherExit => result.Detail != null
                 ? $"{PatchFailed}{result.Detail}\n\n{PatchFailedLog} \"{result.LogPath}\"."
                 : $"{PatchFailedCode}{result.ExitCode}.",

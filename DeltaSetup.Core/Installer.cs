@@ -19,10 +19,13 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             //    so check for it before anything else happens.
             var apktool = Path.Combine(environment.OfflineFolder, ApktoolFileName);
 
-            if (state.Platform.NeedsApktool && !File.Exists(apktool)) {
-                return InstallResult.Failed(InstallFailure.ApktoolMissing, environment.OfflineFolder);
+            switch (state.Platform.NeedsApktool) {
+                case true when !File.Exists(apktool):
+                    return InstallResult.Failed(InstallFailure.ApktoolMissing, environment.OfflineFolder);
+                case true when !await environment.IsJavaAvailableAsync(ct):
+                    return InstallResult.Failed(InstallFailure.JavaMissing, null);
             }
-            
+
             // 0b. Backups from an earlier run: ask now, but only restore once everything is fetched.
             var backups = await Task.Run(() => BackupManager.Find(state), ct);
             var restoreBackups = backups.Count > 0

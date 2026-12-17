@@ -11,6 +11,10 @@ internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) 
     public List<string[]> RestoreOffered { get; } = [];
 
     public List<bool> ReplaceWarnings { get; } = [];
+    
+    public bool JavaAvailable { get; set; } = true;
+
+    public Task<bool> IsJavaAvailableAsync(CancellationToken ct) => Task.FromResult(JavaAvailable);
 
     public Task<bool> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
         RestoreOffered.Add([.. files]);
@@ -131,6 +135,18 @@ public sealed class InstallerTests : IDisposable {
         Assert.True(result.Succeeded);
         Assert.Equal("jar", await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(patcher)!, "apktool.jar")));
         Assert.Equal(new[] { OfflineKind.Scripts, OfflineKind.Borders, OfflineKind.Overrides }, env.Asked);
+    }
+    
+    [Fact]
+    public async Task Android_WithoutJava_FailsBeforeAskingOrDownloadingAnything() {
+        File.WriteAllText(Path.Combine(_offline, "apktool.jar"), "jar");
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { JavaAvailable = false };
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewAndroidState(), null, null, CancellationToken.None);
+
+        Assert.Equal(InstallFailure.JavaMissing, result.Failure);
+        Assert.Empty(env.Asked);
     }
     
     [Fact]

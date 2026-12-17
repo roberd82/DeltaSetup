@@ -45,4 +45,8 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 		return Dispatcher.UIThread.InvokeAsync(() =>
 			MessageDialog.AskAsync(owner, Strings.RestoreBackupsQuestion(files, replacedIfDeclined)));
 	}
+	
+	public Task<bool> IsJavaAvailableAsync(CancellationToken ct) {
+		return JavaCheck.IsAvailableAsync(ct);
+	}
 }
