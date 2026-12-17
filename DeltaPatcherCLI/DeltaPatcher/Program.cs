@@ -350,10 +350,13 @@ internal class Program
 
             foreach (var (chapter, value) in _filesToPatch)
             {
-                var dataWin = value == ""
-                    ? SourcePlatform.DataName
-                    : Path.Join(value + SourcePlatform.Suffix, SourcePlatform.DataName);
-                await ApplyChapterPatch(gamePath, scriptsPath, chapter, dataWin);
+                var dataWin = Path.Combine(
+                    gamePath,
+                    value == ""
+                        ? SourcePlatform.DataName
+                        : Path.Join(value + SourcePlatform.Suffix, SourcePlatform.DataName)
+                );
+                await ApplyChapterPatch(dataWin, scriptsPath, chapter, dataWin + ".tmp");
             }
 
             // don't overwrite the files until all others have been patched without issue
@@ -582,12 +585,6 @@ internal class Program
             throw new InvalidOperationException($"\"{fileName}\" failed with exit code {process.ExitCode}.");
     }
 
-    private static void MakeBackup(string path, string file)
-    {
-        var sourcePath = Path.Join(path, file);
-        FileCopyNoReadOnly(sourcePath, sourcePath + ".bak", true);
-    }
-
     public static void WriteLine(string line = null, bool onlyToFile = false)
     {
         if (!onlyToFile)
@@ -714,9 +711,8 @@ internal class Program
         }
     }
 
-    private static async Task ApplyChapterPatch(string gamePath, string scriptsPath, string chapter, string dataWin)
+    private static async Task ApplyChapterPatch(string dataWinPath, string scriptsPath, string chapter, string outputFile = null)
     {
-        var dataWinPath = Path.Combine(gamePath, dataWin);
         UndertaleData data = null;
 
         try
@@ -802,7 +798,7 @@ internal class Program
             }
             
             WriteLine(LocalizedText.ApplyPatch8);
-            await using (var fileStream = FileCreateNoReadOnly(dataWinPath + ".tmp"))
+            await using (var fileStream = FileCreateNoReadOnly(outputFile ?? dataWinPath))
             {
                 UndertaleIO.Write(fileStream, data);
             }

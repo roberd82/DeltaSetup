@@ -66,11 +66,11 @@ public partial class GamePathPage : UserControl, IWizardPage
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
 
-        if (state.Platform.RequiresGamePath && !GameValidator.IsWindowsGameFolder(state.GamePath))
+        if (!IsGamePathValid())
         {
             var found = GameLocator.Find();
 
-            if (found != null)
+            if (found != null && GameValidator.IsValidGameFolder(state.Platform, found))
             {
                 state.GamePath = found;
             }
