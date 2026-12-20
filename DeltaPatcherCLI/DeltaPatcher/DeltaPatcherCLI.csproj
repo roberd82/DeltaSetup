@@ -31,7 +31,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.3.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.9.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -51,5 +51,26 @@
   
   <Target Name="DeleteXML" AfterTargets="Publish">
     <Delete Files="$(PublishDir)UndertaleModLib.xml" />
+  </Target>
+
+  <!-- GameSpecificData (the decompiler's game data, from UndertaleModLib) already arrives here through the project reference,
+       but UndertaleModLib marks it "leave next to the exe". The patcher runs from its self-extract folder and never looks
+       next to the exe, so the files are marked as part of the single-file bundle instead. -->
+  <Target Name="BundleGameSpecificData" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"
+                             Condition="$([System.String]::new('%(RelativePath)').Replace('/', '\').StartsWith('GameSpecificData\'))"
+                             ExcludeFromSingleFile="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ...and stop the publish if that stopped working, instead of shipping a patcher that quietly decompiles without the data. -->
+  <Target Name="CheckGameSpecificDataIsBundled" AfterTargets="BundleGameSpecificData" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <_GameData Include="@(ResolvedFileToPublish)" Condition="$([System.String]::new('%(RelativePath)').Replace('/', '\').StartsWith('GameSpecificData\'))" />
+      <_GameDataLoose Include="@(_GameData)" Condition="'%(ExcludeFromSingleFile)' == 'true'" />
+    </ItemGroup>
+    <Warning Condition="'@(_GameData)' == ''" Text="No GameSpecificData files are being published. Possibly as a result of an upstream UndertaleModLib change?" />
+    <Error Condition="'@(_GameDataLoose)' != ''" Text="GameSpecificData would be published next to the exe, where the patcher never looks: @(_GameDataLoose->'%(RelativePath)')." />
   </Target>
 </Project>
