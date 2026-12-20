@@ -1,59 +1,41 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace DeltaPatcherCLI
+namespace DeltaPatcherCLI;
+
+// https://stackoverflow.com/a/36720802/12136394
+public static class ConsoleQuickEditSwitcher
 {
-    // https://stackoverflow.com/a/36720802/12136394
-    // Ideally, `[SupportedOSPlatform("windows")]` should be here
-    public static class ConsoleQuickEditSwitcher
+    private const uint ENABLE_QUICK_EDIT = 0x0040;
+    private const uint ENABLE_EXTENDED_FLAGS = 0x0080;
+    private const int STD_INPUT_HANDLE = -10;
+    
+    private static bool? _wasEnabled;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int nStdHandle);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
+    
+    public static bool SwitchQuickMode(bool enable) => !OperatingSystem.IsWindows() || SwitchQuickModeWindows(enable);
+
+    [SupportedOSPlatform("windows")]
+    private static bool SwitchQuickModeWindows(bool enable)
     {
-        private const uint ENABLE_QUICK_EDIT = 0x0040;
+        var handle = GetStdHandle(STD_INPUT_HANDLE);
 
-        // STD_INPUT_HANDLE (DWORD): -10 is the standard input device.
-        private const int STD_INPUT_HANDLE = -10;
+        if (!GetConsoleMode(handle, out var mode))
+            return false;
 
-        [DllImport("kernel32.dll", SetLastError = true), SupportedOSPlatform("windows")]
-        private static extern IntPtr GetStdHandle(int nStdHandle);
+        _wasEnabled ??= (mode & ENABLE_QUICK_EDIT) != 0;
 
-        [DllImport("kernel32.dll"), SupportedOSPlatform("windows")]
-        private static extern bool GetConsoleMode(IntPtr hConsoleHandle, out uint lpMode);
+        var quickEdit = enable && _wasEnabled.Value;
+        var newMode = (quickEdit ? mode | ENABLE_QUICK_EDIT : mode & ~ENABLE_QUICK_EDIT) | ENABLE_EXTENDED_FLAGS;
 
-        [DllImport("kernel32.dll"), SupportedOSPlatform("windows")]
-        private static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
-
-        public static bool SwitchQuickMode(bool enable)
-        {
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                return true;
-
-            IntPtr consoleHandle = GetStdHandle(STD_INPUT_HANDLE);
-
-            // get current console mode
-            if (!GetConsoleMode(consoleHandle, out uint consoleMode))
-            {
-                // ERROR: Unable to get console mode.
-                return false;
-            }
-
-            // Clear the quick edit bit in the mode flags
-            if (enable)
-                consoleMode |= ENABLE_QUICK_EDIT;
-            else
-                consoleMode &= ~ENABLE_QUICK_EDIT;
-
-            // set the new mode
-            if (!SetConsoleMode(consoleHandle, consoleMode))
-            {
-                // ERROR: Unable to set console mode
-                return false;
-            }
-
-            return true;
-        }
+        return newMode == mode || SetConsoleMode(handle, newMode);
     }
 }

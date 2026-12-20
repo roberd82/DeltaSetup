@@ -5,13 +5,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>copyused</TrimMode>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
     <DebugType>embedded</DebugType>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Change here to your lang code -->
     <NeutralLanguage>en</NeutralLanguage>
     <ResourceLanguages>en</ResourceLanguages>
@@ -19,12 +22,12 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Deltranslate Installer</Product>
-    <AssemblyTitle>DeltraPatcherCLI</AssemblyTitle>
+    <AssemblyTitle>DeltaPatcherCLI</AssemblyTitle>
     <CompanyName>LazyDesman</CompanyName>
-    <Copyright>Copyright 2026</Copyright>
+    <Copyright>Copyright 2027</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,32 +37,19 @@
   <ItemGroup>
     <ProjectReference Include="..\UndertaleModTool\Underanalyzer\Underanalyzer\Underanalyzer.csproj" />
     <ProjectReference Include="..\UndertaleModTool\UndertaleModLib\UndertaleModLib.csproj" />
+    
+    <TrimmerRootAssembly Include="DeltaPatcherCLI" />
     <TrimmerRootAssembly Include="Underanalyzer" />
     <TrimmerRootAssembly Include="UndertaleModLib" />
     <TrimmerRootAssembly Include="Magick.NET-Q8-AnyCPU" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="LocalizedText.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-    </Compile>
-  </ItemGroup>
-
-  <Target Name="DeleteXML" AfterTargets="AfterPublish">
-    <Message Text="$(PublishDir)UndertaleModLib.xml" Importance="high" />
-    <Delete Files="$(PublishDir)UndertaleModLib.xml" />
-  </Target>
-
-  <ItemGroup>
     <EmbeddedResource Include="apktool.yml" />
-  </ItemGroup>
-  <ItemGroup>
     <EmbeddedResource Include="AndroidManifest.xml" />
   </ItemGroup>
-
-  <PropertyGroup>
-    <TrimMode>copyused</TrimMode>
-    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
-  </PropertyGroup>
+  
+  <Target Name="DeleteXML" AfterTargets="Publish">
+    <Delete Files="$(PublishDir)UndertaleModLib.xml" />
+  </Target>
 </Project>

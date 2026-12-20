@@ -12,7 +12,7 @@
         public const string ReadonlyWarningDir  = "Warning - unable to check for (or remove) the \"Read-only\" attribute on the directory or its file(s)";
         public const string ScriptError1 	    = "Script error:";
         public const string Usage1 	            = "Usage (--files is optional, if present only the specified files are patched):";
-        public const string Usage2 	            = "DeltarunePatcherCLI.exe --game \"path_to_the_game\" --scripts \"path_to_scripts\" --files menu,ch1,chapter5";
+        public const string Usage2 	            = "DeltaPatcherCLI.exe --game \"path_to_the_game\" --scripts \"path_to_scripts\" --files menu,ch1,chapter5";
         public const string Usage3 	            = "Example:";
         public const string ValidatePath1 	    = "Checking paths...";
         public const string Version1 	        = "Version {0}";
@@ -43,7 +43,22 @@
         public const string PackagingPacks1     = "Making packs:";
         public const string Done1               = "Done!";
         public const string BordersError1       = "The borders directory was not found!";
-        public const string UnknowArgument      = " is an unknow argument! Exiting pathcer...";
+        public const string UnknowArgument      = " is an unknown argument! Exiting patcher...";
         public const string ApkToolMissing      = "ERROR: apktool.jar not present next to the patcher!";
+        public const string Usage4              = "Options:\n\t--output <folder>\n\t--files <list>\n\t--override <folder>\n\t--make-backups\n\t--log <file>\n\t--keep-temp\n\t--mac\n\t--borders [folder]";
+        public const string UnknownPart         = "Ignoring unknown chapter name:";
+        public const string NoValidParts        = "ERROR: --files does not contain any valid chapter names (use menu, ch1, ch2, ...).";
+        public const string NotEnoughSpace      = "Not enough free disk space on \"{0}\": about {1} MB needed, {2} MB available.";
+        public const string FileInUse           = "The file is in use by another program (is the game or Steam running?):";
+        public const string Committing          = "Replacing the game files...";
+        public const string CommitFailed        = "Replacing the game files failed. Putting the original files back...";
+        public const string RollbackFailed      = "WARNING: could not put back the original file, it is still available as";
+        public const string RecoveredFile       = "Recovered a game file left behind by an interrupted run:";
+        public const string BackupWarning       = "Warning - could not finish the backup of";
+        public const string CleanupWarning      = "Warning - could not remove temporary files at";
+        public const string TempKept            = "Temporary files were kept at";
+        public const string CommandTimedOut     = "\"{0}\" did not finish in time and was stopped.";
+        public const string MessageCaption     = "Message";
+        public const string WarningCaption     = "Warning";
     }
 }
