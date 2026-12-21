@@ -81,16 +81,16 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 	private void BuildPlatformCombo()
 	{
-		foreach (var platform in Platforms.All)
+		foreach (var platform in Platforms.EnabledPlatforms)
 		{
-			PlatformCombo.Items.Add(Strings.PlatformName(platform.Id));
+			PlatformCombo.Items.Add(Strings.PlatformName(platform.Kind));
 		}
 
 		PlatformCombo.SelectedIndex = 0;
 		PlatformCombo.SelectionChanged += OnPlatformChanged;
 
 		// With a single platform there is nothing to choose, so give the space away.
-		if (Platforms.All.Count <= 1)
+		if (Platforms.EnabledPlatforms.Count <= 1)
 		{
 			PlatformPanel.IsVisible = false;
 			RootGrid.ColumnDefinitions[0].Width = new GridLength(0);
@@ -177,7 +177,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 		if (index >= 0)
 		{
-			_ctx.State.Platform = Platforms.All[index];
+			_ctx.State.Platform = Platforms.EnabledPlatforms[index];
 			UpdatePlatformControls();
 			_ = RefreshJavaAsync();
 		}

@@ -1,9 +1,9 @@
 using System.ComponentModel;
+using DeltaSetup.Shared;
 
 namespace DeltaSetup.Core;
 
 public sealed class Installer(IInstallEnvironment environment, InstallSources? sources = null) {
-    private const string ApktoolFileName = "apktool.jar";
     private readonly InstallSources _sources = sources ?? InstallSources.Default;
 
     // Cancelling throws OperationCanceledException; every other outcome is an InstallResult.
@@ -17,7 +17,7 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
         try {
             // 0. Android needs apktool.jar next to the installer. It is never bundled or downloaded,
             //    so check for it before anything else happens.
-            var apktool = Path.Combine(environment.OfflineFolder, ApktoolFileName);
+            var apktool = Path.Combine(environment.OfflineFolder, PatcherFiles.ApktoolFileName);
 
             switch (state.Platform.NeedsApktool) {
                 case true when !File.Exists(apktool):
@@ -54,7 +54,7 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             }
 
             if (state.Platform.NeedsApktool) {
-                var target = Path.Combine(Path.GetDirectoryName(patcher)!, ApktoolFileName);
+                var target = Path.Combine(Path.GetDirectoryName(patcher)!, PatcherFiles.ApktoolFileName);
                 await Task.Run(() => File.Copy(apktool, target, overwrite: true), ct);
             }
             

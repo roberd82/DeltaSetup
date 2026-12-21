@@ -1,3 +1,5 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core;
 
 public static class InstallPaths {
@@ -6,6 +8,6 @@ public static class InstallPaths {
 	// otherwise the game folder, with the same .app and assets fixes as the patcher.
 	public static string LangDestination(WizardState state) {
 		var target = state.Platform.NeedsOutputPath ? state.OutputPath : state.GamePath;
-		return GameValidator.ResolveGameFolder(target);
+		return GameLayout.ResolveGameFolder(target);
 	}
 }

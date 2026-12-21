@@ -1,11 +1,11 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core;
 
 // DisplayName is the path relative to the game folder, for showing to the user.
 public sealed record BackupFile(string BackupPath, string OriginalPath, string DisplayName);
 
 public static class BackupManager {
-    private const string Extension = ".bak";
-
     // Backups the patcher made earlier: <data file>.bak in the game folder and in its chapterN_* folders.
     public static IReadOnlyList<BackupFile> Find(WizardState state) {
         // Platforms with an output folder patch a temporary copy, so the game folder has no backups.
@@ -13,7 +13,7 @@ public static class BackupManager {
             return [];
         }
 
-        return Find(GameValidator.ResolveGameFolder(state.GamePath));
+        return Find(GameLayout.ResolveGameFolder(state.GamePath));
     }
 
     internal static IReadOnlyList<BackupFile> Find(string gameFolder) {
@@ -23,17 +23,11 @@ public static class BackupManager {
             return result;
         }
 
-        var folders = new List<string> { gameFolder };
-
-        try {
-            folders.AddRange(Directory.EnumerateDirectories(gameFolder, "chapter?_*").Order(StringComparer.Ordinal));
-        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-            // the chapter folders are optional
-        }
+        List<string> folders = [gameFolder, .. GameLayout.ChapterFolders(gameFolder)];
 
         foreach (var folder in folders) {
-            foreach (var name in GameValidator.KnownDataFiles) {
-                var backup = Path.Combine(folder, name + Extension);
+            foreach (var name in GameLayout.SourceDataNames) {
+                var backup = Path.Combine(folder, name + PatcherFiles.BackupExtension);
 
                 if (File.Exists(backup)) {
                     result.Add(new BackupFile(backup, Path.Combine(folder, name),

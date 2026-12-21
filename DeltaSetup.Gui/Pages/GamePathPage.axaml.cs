@@ -23,7 +23,7 @@ public partial class GamePathPage : UserControl, IWizardPage
         if (TopLevel.GetTopLevel(this) is Window owner)
         {
             var state = _ctx.State;
-            state.SetPresentParts(GameChapters.Detect(state.Platform, state.GamePath));
+            state.DetectPresentChapters();
             await AdvancedDialog.ShowAsync(owner, state);
         }
     }
@@ -61,7 +61,7 @@ public partial class GamePathPage : UserControl, IWizardPage
     {
         var state = _ctx.State;
         
-        InstructionText.Text = Strings.GamePathInstructions(state.Platform.Id) + "\n" 
+        InstructionText.Text = Strings.GamePathInstructions(state.Platform.Kind) + "\n" 
             + Strings.TypicalPathPrefix + Strings.TypicalGamePath;
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;

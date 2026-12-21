@@ -1,3 +1,5 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core;
 
 // Parts are numbered 0 = the menu, N = chapter N. There is no fixed number of chapters:
@@ -37,9 +39,17 @@ public sealed class WizardState {
 		PresentParts = [];
 	}
 
-	// Stores a fresh detection and forgets deselections of parts that aren't in the folder.
-	public void SetPresentParts(IReadOnlyList<int> present) {
-		PresentParts = present;
-		DeselectedParts.IntersectWith(present);
+	// Stores a fresh detection and removes de-selections of parts that aren't in the folder.
+	public void DetectPresentChapters() {
+		var folder = GameLayout.ResolveGameFolder(GamePath);
+		if (Platform.Source is not GamePlatform.NotSet) {
+			PresentParts = GameLayout.FindParts(folder, Platform.Source);
+		} else {
+			var detectedPlatform = GameLayout.DetectPlatform(folder);
+			if (detectedPlatform is null)
+				throw new FileNotFoundException($"No valid game files found at {folder}");
+			PresentParts = GameLayout.FindParts(folder, detectedPlatform.Value);
+		}
+		DeselectedParts.IntersectWith(PresentParts);
 	}
 }

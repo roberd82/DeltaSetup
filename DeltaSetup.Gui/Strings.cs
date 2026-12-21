@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DeltaSetup.Core;
+using DeltaSetup.Shared;
 
 namespace DeltaSetup.Gui;
 
@@ -60,28 +61,24 @@ public static class Strings
     public const string GameFolderInvalid = "The games's required files were not found in the specified folder!";
     #endregion
     
-    public static string PlatformName(string id)
+    public static string PlatformName(GamePlatform platform)
     {
-        return id switch
+        return platform switch
         {
-            "PlatformWindows" => "Windows",
-            "PlatformAndroid" => "Android (DeltaQuick)",
-            "PlatformMac" => "MacOS",
-            _ => id
+            GamePlatform.Windows => "Windows",
+            GamePlatform.Droid => "Android (DeltaQuick)",
+            GamePlatform.Mac => "MacOS",
+            _ => platform.ToString()
         };
     }
 
-    public static string GamePathInstructions(string id) {
-        if (id == "PlatformMac") {
+    public static string GamePathInstructions(GamePlatform platform) {
+        if (platform == GamePlatform.Mac) {
             return "Select the folder containing DELTARUNE.app.";
         }
-        var platform = id switch {
-            "PlatformWindows" => "windows",
-            "PlatformAndroid" => "windows",
-            "PlatformMac" => "mac",
-            _ => id
-        };
-        return $"Select the folder containing the \"chapter1_{platform}\", \"chapter2_{platform}\", ... folders.";
+        
+        var suffix = platform.Suffix.TrimStart('_');
+        return $"Select the folder containing the \"chapter1_{suffix}\", \"chapter2_{suffix}\", ... folders.";
     }
 
     public static string TypicalGamePath =>

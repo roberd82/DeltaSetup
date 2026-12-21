@@ -1,36 +1,32 @@
-﻿namespace DeltaSetup.Core;
+﻿using DeltaSetup.Shared;
 
-public enum GameSource {
-	Windows,    // DELTARUNE.exe plus data.win
-	Mac,        // DELTARUNE.app, its Contents/Resources folder, or a folder containing it (needs game.ios)
-	AnyKnown    // any game build the patcher can detect by its data file
-}
+namespace DeltaSetup.Core;
 
 public sealed record PlatformInfo(
-	string Id,                          // lookup key for the localized dropdown label
-	string CliFlag,                     // extra CLI argument ("" = none)
+	GamePlatform Kind,                  // which platform; names, flags and file layout come from DeltaSetup.Shared
 	bool RequiresGamePath,              // installer should look for the game
-	bool? ForceBorders,                 // null = user decides; true/false = locked checked/unchecked
 	bool NeedsOutputPath,               // user picks an output folder
-	GameSource Source,                  // what a valid game folder looks like
+	GamePlatform Source,                // what a valid game folder looks like
 	IReadOnlyList<string> OverrideUrls  // .7z files merged into the scripts folder
 ) {
+	public string CliFlag => Kind.CliFlag;
+	public bool? ForceBorders => Kind.AddBorders;
+
 	// Android builds need apktool.jar (and Java) next to the patcher.
-	public bool NeedsApktool => CliFlag == "--droid";
+	public bool NeedsApktool => Kind == GamePlatform.Droid;
 }
 
 public static class Platforms {
 	public static readonly PlatformInfo Windows = new(
-		"PlatformWindows", "", true, null, false, GameSource.Windows, []);
+		GamePlatform.Windows, true, false, GamePlatform.Windows, []);
 
 	public static readonly PlatformInfo Android = new(
-		"PlatformAndroid", "--droid", false, true, true, GameSource.AnyKnown,
+		GamePlatform.Droid, false,  true, GamePlatform.NotSet,
 		["https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"]);
 
 	public static readonly PlatformInfo Mac = new(
-		"PlatformMac", "--mac", false, null, false, GameSource.Mac, []);
+		GamePlatform.Mac, false, false, GamePlatform.Mac, []);
 
-	// Static fields initialize in textual order,
-	// so moving this above the fields would fill it with nulls.
-	public static readonly IReadOnlyList<PlatformInfo> All = [Windows, Android, Mac];
+	// A property, not a field: a field would have to stay below the three above (static fields initialize in textual order).
+	public static IReadOnlyList<PlatformInfo> EnabledPlatforms => [Windows, Android, Mac];
 }

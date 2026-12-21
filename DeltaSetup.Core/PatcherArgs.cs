@@ -1,3 +1,5 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core;
 
 public static class PatcherArgs
@@ -5,13 +7,13 @@ public static class PatcherArgs
 	public static List<string> Build(WizardState state, string scriptsDir, IReadOnlyList<string> overrideDirs)
 	{
 		List<string> args = [
-			"--game", state.GamePath,
-			"--scripts", scriptsDir
+			PatcherOptions.Game, state.GamePath,
+			PatcherOptions.Scripts, scriptsDir
 		];
 
 		if (state.Platform.NeedsOutputPath)
 		{
-			args.Add("--output");
+			args.Add(PatcherOptions.Output);
 			args.Add(state.OutputPath);
 		}
 
@@ -22,13 +24,13 @@ public static class PatcherArgs
 
 		foreach (var dir in overrideDirs)
 		{
-			args.Add("--override");
+			args.Add(PatcherOptions.Override);
 			args.Add(dir);
 		}
 
 		if (state.MakeBackups)
 		{
-			args.Add("--make-backups");
+			args.Add(PatcherOptions.MakeBackups);
 		}
 
 		// Nothing deselected means no --files at all: the patcher takes every part it finds.
@@ -39,13 +41,13 @@ public static class PatcherArgs
 				throw new InvalidOperationException("At least one chapter must be selected.");
 			}
 
-			args.Add("--files");
-			args.Add(string.Join(",", selected.Select(part => "ch" + part)));
+			args.Add(PatcherOptions.Files);
+			args.Add(GameParts.CliList(selected));
 		}
 
 		if (state.NeedsBorders)
 		{
-			args.Add("--borders");
+			args.Add(PatcherOptions.Borders);
 		}
 
 		return args;
