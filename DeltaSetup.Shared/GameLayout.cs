@@ -8,7 +8,10 @@ public static class GameLayout {
 
     // Possible data names
     public static IReadOnlyList<string> SourceDataNames { get; } =
-        [.. GamePlatforms.Sources.Select(platform => platform.DataName).Distinct()];
+        [.. GamePlatforms.Sources
+            .Where(p => p is not GamePlatform.NotSet)
+            .Select(platform => platform.DataName)
+            .Distinct()];
 
     // Find the folder with the actual game data on mac and linux
     public static string ResolveGameFolder(string path) {

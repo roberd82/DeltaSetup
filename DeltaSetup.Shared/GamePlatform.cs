@@ -4,6 +4,7 @@ namespace DeltaSetup.Shared;
 
 // Every platform the patcher knows about. Droid is only ever a target: a game folder is never "Droid".
 public enum GamePlatform {
+    NotSet,     // only use as a temporary value before properly detectiong a platform
     Windows,
     Mac,
     Linux,
@@ -22,7 +23,7 @@ public static class GamePlatforms {
     ];
 
     // Every accepted platform flag. No flag means Windows
-    private static readonly ReadOnlyDictionary<string, GamePlatform> Flags = new Dictionary<string, GamePlatform> {
+    public static readonly ReadOnlyDictionary<string, GamePlatform> Flags = new Dictionary<string, GamePlatform> {
         { "--mac", GamePlatform.Mac }, { "--macos", GamePlatform.Mac }, { "--macosx", GamePlatform.Mac }, { "--osx", GamePlatform.Mac },
         { "--linux", GamePlatform.Linux},
         { "--droid", GamePlatform.Droid}, { "--android", GamePlatform.Droid},

@@ -1,5 +1,4 @@
 ﻿using System.Collections.Immutable;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -13,119 +12,26 @@ using Microsoft.CodeAnalysis.Scripting;
 using UndertaleModLib;
 using UndertaleModLib.Project;
 using UndertaleModLib.Scripting;
+using DeltaSetup.Shared;
 
 namespace DeltaPatcherCLI;
 
 internal class Program
 {
-    private enum Platforms
-    {
-        Windows,
-        Mac,
-        Linux,
-        Droid,
-        Switch,
-        Ps4,
-        Ps5,
-        Xbox
-    }
-
-    private class Platform {
-        public static readonly ReadOnlyDictionary<Platforms, string> DataNames = new Dictionary<Platforms, string> {
-            { Platforms.Windows, "data.win" },
-            { Platforms.Mac, "game.ios" },
-            { Platforms.Linux, "game.unx" },
-            { Platforms.Droid, "game.droid" },
-            { Platforms.Switch, "game.win" },
-            { Platforms.Ps4, "game.win" },
-            { Platforms.Ps5, "game.win" },
-            { Platforms.Xbox, "game.win" }
-        }.AsReadOnly();
-        
-        public static readonly ReadOnlyDictionary<Platforms, string> Suffixes = new Dictionary<Platforms, string> {
-            { Platforms.Windows, "_windows" },
-            { Platforms.Mac, "_mac" },
-            { Platforms.Linux, "_linux" },
-            { Platforms.Droid, "_windows" },
-            { Platforms.Switch, "_switch" },
-            { Platforms.Ps4, "_ps4" },
-            { Platforms.Ps5, "_ps5" },
-            { Platforms.Xbox, "_xbox" }
-        }.AsReadOnly();
-
-        
-        public readonly Platforms Type;
-        public Platform(Platforms type)     // explicitly state the platform
-        {
-            Type = type;
-        }
-        public Platform(string gamePath)        // detect the platform
-        {
-            var foundFileAtRoot = false;
-            foreach (var (key, value) in DataNames) {
-                if (!File.Exists(Path.Join(gamePath, value)))
-                    continue;
-                if (DataNames.Count(x => x.Value == value) > 1)
-                {
-                    foundFileAtRoot = true;
-                    break;
-                }
-                Type = key;
-                return;
-            }
-
-            // no data file at root
-            if (!foundFileAtRoot) throw new FileNotFoundException($"No valid game files found at {gamePath}");
-            
-            // determine exact platform
-            var dirs = Directory.GetDirectories(gamePath);
-            foreach (var (key, value) in Suffixes) {
-                if (dirs.FirstOrDefault(x => x.Split('_')[^1] == value[1..]) is null)
-                    continue;
-                Type = key;
-                return;
-            }
-            
-            // couldn't determine the platform
-            throw new FileNotFoundException($"Couldn't determine game's platform at {gamePath}");
-        }
-        
-        public string DataName => DataNames.TryGetValue(Type, out var result)
-            ? result
-            : throw new InvalidOperationException("No DataName associated with platform!");
-        
-        
-        public string Suffix => Suffixes.TryGetValue(Type, out var result) 
-            ? result
-            : throw new InvalidOperationException("No directory suffix associated with platform!");
-
-        public bool? AddBorders => Type switch
-        {
-            Platforms.Droid => true,    // force borders
-            Platforms.Switch or Platforms.Ps4 or Platforms.Ps5 or Platforms.Xbox => false,  // already has borders
-            _ => null   // user decides
-        };
-    }
-
-    // One data file that is being replaced. The new content is staged next to it as ".tmp"; while the
-    // files are swapped the original waits as ".old", so a failure half way can be rolled back.
+    // One data file that is being replaced. The new content is staged next to it, and while the files
+    // are swapped the original waits as "replaced", so a failure half way can be rolled back.
     private sealed class PendingFile(string target)
     {
         public string Target { get; } = target;
-        public string Staged => Target + ".tmp";
-        public string Old => Target + ".old";
+        public string Staged => Target + PatcherFiles.StagedExtension;
+        public string Old => Target + PatcherFiles.ReplacedExtension;
         public bool OriginalMoved { get; set; }
         public bool PatchedInPlace { get; set; }
     }
 
     private sealed record AndroidPackaging(string ApktoolPath, string OutputDir, string Yml, string Manifest);
 
-    private const int ExitSuccess = 0;
-    private const int ExitBadArguments = 1;
-    private const int ExitFailure = 2;
-
     private const string TmpDirPrefix = "DeltaPatcher-";
-    private const string DefaultLogName = "deltapatcher-log.txt";
     private static readonly TimeSpan StaleTmpAge = TimeSpan.FromHours(24);
     private static readonly TimeSpan JavaCheckTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ApktoolTimeout = TimeSpan.FromMinutes(20);
@@ -143,13 +49,14 @@ internal class Program
     private static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
     private static readonly StringBuilder OutputTextBuilder = new();
     private static bool _writeOutputToFile = true;
-    private static Platform _targetPlatform = new(Platforms.Windows);
-    private static Platform SourcePlatform { get => field ?? _targetPlatform; set; }
+    private static GamePlatform _targetPlatform = GamePlatform.Windows;
+
+    private static GamePlatform SourcePlatform { get => field is GamePlatform.NotSet ? _targetPlatform : field; set; } = GamePlatform.NotSet;
     private static bool _makeBackups;
     private static bool _addBorders;
     private static bool _scriptApiPinned;
     private static volatile bool _committing;
-    private static OrderedDictionary<string, string> _filesToPatch;      // key: chapter name, value: path to folder the data file is in relative to gamePath (without the platform suffix)
+    private static List<int> _filesToPatch;           // 0 = menu, number = chapter number
 
     private static async Task<int> Main(string[] args)
     {
@@ -194,85 +101,51 @@ internal class Program
             {
                 switch (args[i])
                 {
-                    case "--help":
+                    case PatcherOptions.Help:
                         WriteUsage();
-                        return ExitSuccess;
-                    case "--game" when i + 1 < args.Length:
-                        gamePath = args[++i];
-                        // fix Mac paths
-                        if (Directory.Exists(Path.Join(gamePath, "DELTARUNE.app")))
-                            gamePath = Path.Join(gamePath, "DELTARUNE.app");
-                        if (Path.GetExtension(gamePath)?.ToLowerInvariant() == ".app")
-                            gamePath = Path.Combine(gamePath, "Contents", "Resources");
-                        else if (File.Exists(Path.Join(gamePath, "assets", "game.unx")))
-                            // just an assumption based on the linux undertale build's structure
-                            gamePath = Path.Join(gamePath, "assets");
+                        return PatcherExitCodes.Success;
+                    case PatcherOptions.Game when i + 1 < args.Length:
+                        gamePath = GameLayout.ResolveGameFolder(args[++i]);
                         break;
-                    case "--scripts" when i + 1 < args.Length:
+                    case PatcherOptions.Scripts when i + 1 < args.Length:
                         scriptsPath = args[++i];
                         break;
-                    case "--output" or "--out" or "-o" when i + 1 < args.Length:
+                    case PatcherOptions.Output or "--out" or "-o" when i + 1 < args.Length:
                         outputPath = args[++i];
                         break;
-                    case "--log" when i + 1 < args.Length:
+                    case PatcherOptions.Log when i + 1 < args.Length:
                         logPath = Path.GetFullPath(args[++i]);
                         break;
-                    case "--keep-temp":
+                    case PatcherOptions.KeepTemp:
                         keepTemp = true;
                         break;
-                    case "--mac":
-                    case "--osx":
-                    case "--macos":
-                    case "--macosx":
-                        _targetPlatform = new Platform(Platforms.Mac);
-                        break;
-                    case "--linux":
-                        _targetPlatform = new Platform(Platforms.Linux);
-                        break;
-                    case "--droid":
-                    case "--android":
-                    case "--quick":
-                    case "--quicktale":
-                    case "--deltaquick":
-                        _targetPlatform = new Platform(Platforms.Droid);
-                        break;
-                    case "--switch":
-                    case "--switch2": // maybe the two switch platforms needs to be separate?
-                        _targetPlatform = new Platform(Platforms.Switch);
-                        break;
-                    case "--ps4":
-                        _targetPlatform = new Platform(Platforms.Ps4);
-                        break;
-                    case "--ps5":
-                        _targetPlatform = new Platform(Platforms.Ps5);
-                        break;
-                    case "--xbox":
-                        _targetPlatform = new Platform(Platforms.Xbox);
-                        break;
-                    case "--make-backups":
+                    case PatcherOptions.MakeBackups:
                         _makeBackups = true;
                         break;
-                    case "--override" when i + 1 < args.Length:
+                    case PatcherOptions.Override when i + 1 < args.Length:
                         overridePaths ??= [];
                         overridePaths.Add(args[++i]);
                         break;
-                    case "--files" when i + 1 < args.Length:
+                    case PatcherOptions.Files when i + 1 < args.Length:
                         _filesToPatch = ParseParts(args[++i]);
                         if (_filesToPatch.Count == 0)
                         {
                             WriteLine(LocalizedText.NoValidParts);
-                            return ExitBadArguments;
+                            return PatcherExitCodes.BadArguments;
                         }
                         break;
-                    case "--borders":
+                    case PatcherOptions.Borders:
                         _addBorders = true;
                         // needs to be next to scripts folder
                         if (i + 1 < args.Length && Directory.Exists(args[i + 1]))
                             CopyDirectory(args[++i], Path.Join(ProgramTmpPath, "borders"));
                         break;
+                    case var flag when GamePlatforms.Flags.TryGetValue(flag, out var platform):
+                        _targetPlatform = platform;
+                        break;
                     default:
                         WriteLine("\"" + args[i] + "\"" + LocalizedText.UnknowArgument);
-                        return ExitBadArguments;
+                        return PatcherExitCodes.BadArguments;
                 }
             }
 
@@ -282,13 +155,13 @@ internal class Program
             if (string.IsNullOrEmpty(gamePath) || string.IsNullOrEmpty(scriptsPath))
             {
                 WriteUsage();
-                return args.Length == 0 ? ExitSuccess : ExitBadArguments;
+                return args.Length == 0 ? PatcherExitCodes.Success : PatcherExitCodes.BadArguments;
             }
 
             if (!ValidatePaths(gamePath, scriptsPath))
             {
                 WriteLine(LocalizedText.PathError1);
-                return ExitBadArguments;
+                return PatcherExitCodes.BadArguments;
             }
 
             _scriptOptions = ScriptOptions.Default
@@ -325,31 +198,32 @@ internal class Program
                 ApplyOverrides(overridePaths, scriptsPath);
 
             // preparations
-            AndroidPackaging android = null;
-            switch (_targetPlatform.Type)
+            switch (_targetPlatform)
             {
-                case Platforms.Droid:
-                    // determine source platform
-                    SourcePlatform = new Platform(gamePath);
+                case GamePlatform.Droid:
+                // determine source platform
+                    SourcePlatform = GameLayout.DetectPlatform(gamePath)
+                                     ?? throw new FileNotFoundException($"No valid game files found at {gamePath}");
                     break;
-                case Platforms.Switch:
-                case Platforms.Ps4:
-                case Platforms.Ps5:
-                case Platforms.Xbox:
-                    // TODO: prompt the user to choose an nsz or somehow dump the game's RomFS here..?????
-                    // NOTE: maybe dealing with the rom would be better in the GUI installer?
+                case GamePlatform.Switch:
+                case GamePlatform.Ps4:
+                case GamePlatform.Ps5:
+                case GamePlatform.Xbox:
+            // TODO: prompt the user to choose an nsz or somehow dump the game's RomFS here..?????
+            // NOTE: maybe dealing with the rom would be better in the GUI installer?
                     break;
             }
 
-            if (_targetPlatform.Type != Platforms.Droid)
+            if (_targetPlatform != GamePlatform.Droid)
                 RecoverInterruptedRuns(gamePath);
 
-            _filesToPatch ??= FindPresentChapters(gamePath);
+            _filesToPatch ??= [.. GameLayout.FindParts(gamePath, SourcePlatform)];
             if (_filesToPatch.Count == 0)
                 throw new FileNotFoundException($"No valid game files found at {gamePath}");
             VerifyPartsExist(gamePath);
-            
-            if (_targetPlatform.Type == Platforms.Droid)
+
+            AndroidPackaging android = null;
+            if (_targetPlatform == GamePlatform.Droid)
             {
                 // Everything that can go wrong with the tools or the output folder is found out now,
                 // not after all chapters are patched.
@@ -369,28 +243,29 @@ internal class Program
             // append MoreSharedCodeChanges.txt to SharedCodeChanges if exists
             await MergeFragmentsAsync(scriptsPath, "SharedCodeChanges.txt", "MoreSharedCodeChanges.txt");
 
-            pending = [.. _filesToPatch.Values.Select(folder => new PendingFile(DataFilePath(gamePath, folder)))];
+            pending = [.. _filesToPatch.Select(part => new PendingFile(DataFilePath(gamePath, part)))];
             PreflightFiles(pending, gamePath);
 
-            foreach (var (chapter, folder) in _filesToPatch)
+            foreach (var part in _filesToPatch)
             {
-                var dataWin = DataFilePath(gamePath, folder);
-                await ApplyChapterPatch(dataWin, scriptsPath, chapter, dataWin + ".tmp");
+                var dataWin = DataFilePath(gamePath, part);
+                await ApplyChapterPatch(dataWin, scriptsPath, GameParts.ScriptsFolder(part),
+                                        dataWin + PatcherFiles.StagedExtension);
             }
 
             // don't overwrite the files until all others have been patched without issue
             CommitFiles(pending, _makeBackups && android is null);   // backups of a throwaway copy would be pointless
 
             // post-patch actions
-            switch (_targetPlatform.Type)
+            switch (_targetPlatform)
             {
-                case Platforms.Droid:
-                    await PackageAndroidAsync(android, gamePath);
+                case GamePlatform.Droid:
+                await PackageAndroidAsync(android, gamePath);
                     break;
-                case Platforms.Switch:
-                case Platforms.Ps4:
-                case Platforms.Ps5:
-                case Platforms.Xbox:
+                case GamePlatform.Switch:
+                case GamePlatform.Ps4:
+                case GamePlatform.Ps5:
+                case GamePlatform.Xbox:
                     // TODO: add logic to copy the LayeredFS mod???
                     break;
             }
@@ -402,7 +277,8 @@ internal class Program
 
             if (logPath is not null)
             {
-                try {
+                try
+                {
                     string logText;
                     lock (OutputTextBuilder)
                         logText = OutputTextBuilder.ToString();     // a lock can't span an await, so take a snapshot
@@ -416,7 +292,7 @@ internal class Program
                 }
             }
 
-            return ExitSuccess;
+            return PatcherExitCodes.Success;
         }
         catch (Exception ex)
         {
@@ -442,16 +318,17 @@ internal class Program
                 }
             }
 
-            string logText;
-            lock (OutputTextBuilder) {
-                logText = ex is ScriptException
+            string failureLog;
+            lock (OutputTextBuilder)
+            {
+                failureLog = ex is ScriptException
                     ? $"{ex.Message}\n\n\n{OutputTextBuilder}"
                     : $"{ex}\n\n\n{OutputTextBuilder}";
             }
 
             _writeOutputToFile = false;
 
-            var writtenTo = await WriteLogAsync(logText, logPath, logDirectory);
+            var writtenTo = await WriteLogAsync(failureLog, logPath, logDirectory);
 
             WriteLine("-----------------------------------");
             if (writtenTo is not null)
@@ -469,7 +346,7 @@ internal class Program
             if (keepTemp)
                 WriteLine($"{LocalizedText.TempKept} \"{ProgramTmpPath}\".");
 
-            return ExitFailure;
+            return PatcherExitCodes.Failure;
         }
         finally
         {
@@ -497,76 +374,39 @@ internal class Program
             : "DeltaPatcherCLI --game \"/home/User/Games/DELTARUNE\" --scripts \"/home/User/Temp/scripts\"");
     }
 
-    // "menu,ch1,chapter5" -> Menu, Chapter1, Chapter5. Unknown names are reported and skipped.
-    private static OrderedDictionary<string, string> ParseParts(string list)
+    // "menu,ch1,chapter5" -> 0, 1, 5. Unknown names are reported and skipped.
+    private static List<int> ParseParts(string list)
     {
-        var parts = new OrderedDictionary<string, string>();
+        var parts = new List<int>();
 
         foreach (var entry in list.Split(','))
         {
-            var lower = entry.ToLowerInvariant().Trim();
-            if (lower.Length == 0)
+            var name = entry.Trim();
+            if (name.Length == 0)
                 continue;
 
-            if (lower is "menu" or "chapter_select" or "selector")
+            if (!GameParts.TryParse(name, out var part))
             {
-                parts.TryAdd("Menu", "");
+                WriteLine($"{LocalizedText.UnknownPart} {name}");
                 continue;
             }
 
-            var number = lower.StartsWith("chapter") ? lower["chapter".Length..]
-                       : lower.StartsWith("ch") ? lower["ch".Length..]
-                       : "";
-
-            if (number.Length == 1 && char.IsAsciiDigit(number[0]))
-            {
-                if (number[0] == '0')
-                    parts.TryAdd("Menu", "");
-                else
-                    parts.TryAdd($"Chapter{number[0]}", $"chapter{number[0]}");
-            }
-            else
-            {
-                WriteLine($"{LocalizedText.UnknownPart} {entry.Trim()}");
-            }
+            if (!parts.Contains(part))
+                parts.Add(part);
         }
 
         return parts;
     }
 
-    private static OrderedDictionary<string, string> FindPresentChapters(string gamePath)
-    {
-        var output = new OrderedDictionary<string, string>();
-        if (File.Exists(Path.Join(gamePath, SourcePlatform.DataName)))
-            output.TryAdd("Menu", "");
-
-        var suffix = SourcePlatform.Suffix;
-        // directory order is up to the file system, so sort it: same input, same log, same pack order
-        foreach (var dir in Directory.GetDirectories(gamePath, "chapter?" + suffix).Order(StringComparer.Ordinal))
-        {
-            if (!File.Exists(Path.Join(dir, SourcePlatform.DataName)))
-                continue;
-
-            var folderName = Path.GetFileName(dir)[..^suffix.Length];
-            var digit = folderName[^1];
-            if (digit is >= '1' and <= '9')
-                output.TryAdd($"Chapter{digit}", folderName);
-        }
-
-        return output;
-    }
-    
-    private static string DataFilePath(string gamePath, string folder) =>
-        folder == ""
-            ? Path.Combine(gamePath, SourcePlatform.DataName)
-            : Path.Combine(gamePath, folder + SourcePlatform.Suffix, SourcePlatform.DataName);
+    private static string DataFilePath(string gamePath, int part) =>
+        GameLayout.DataFilePath(gamePath, SourcePlatform, part);
 
     // Fail before anything is copied or patched if a requested part isn't in the game folder.
     private static void VerifyPartsExist(string gamePath)
     {
-        foreach (var folder in _filesToPatch.Values)
+        foreach (var part in _filesToPatch)
         {
-            var dataWin = DataFilePath(gamePath, folder);
+            var dataWin = DataFilePath(gamePath, part);
             if (!File.Exists(dataWin))
                 throw new FileNotFoundException($"{LocalizedText.ApplyPatch4} {dataWin}");
         }
@@ -665,9 +505,9 @@ internal class Program
         if (explicitPath is not null)
             candidates.Add(explicitPath);
         else if (!string.IsNullOrEmpty(gameFolder))
-            candidates.Add(Path.Combine(gameFolder, DefaultLogName));
+            candidates.Add(Path.Combine(gameFolder, PatcherFiles.LogFileName));
 
-        candidates.Add(Path.Combine(Path.GetTempPath(), DefaultLogName));
+        candidates.Add(Path.Combine(Path.GetTempPath(), PatcherFiles.LogFileName));
 
         foreach (var candidate in candidates)
         {
@@ -913,23 +753,14 @@ internal class Program
     // The original is still there as ".old": put it back before anything else looks at the folder.
     private static void RecoverInterruptedRuns(string gamePath)
     {
-        List<string> folders = [gamePath];
-
-        try
-        {
-            folders.AddRange(Directory.GetDirectories(gamePath, "chapter?_*"));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // the chapter folders are optional
-        }
+        List<string> folders = [gamePath, .. GameLayout.ChapterFolders(gamePath)];
 
         foreach (var folder in folders)
         {
-            foreach (var name in Platform.DataNames.Values!.Distinct())
+            foreach (var name in GameLayout.SourceDataNames)
             {
                 var target = Path.Combine(folder, name);
-                var old = target + ".old";
+                var old = target + PatcherFiles.ReplacedExtension;
 
                 if (File.Exists(old) && !File.Exists(target))
                 {
@@ -975,7 +806,7 @@ internal class Program
                 try
                 {
                     if (makeBackups)
-                        File.Move(file.Old, file.Target + ".bak", overwrite: true);
+                        File.Move(file.Old, file.Target + PatcherFiles.BackupExtension, overwrite: true);
                     else
                         File.Delete(file.Old);
                 }
@@ -1034,7 +865,7 @@ internal class Program
                 return false;
             }
 
-            if (!File.Exists(Path.Combine(gamePath, "DELTARUNE.exe")) && SourcePlatform.DataName == "data.win")
+            if (!File.Exists(Path.Combine(gamePath, GameLayout.ExecutableName)) && SourcePlatform == GamePlatform.Windows)
             {
                 WriteLine(LocalizedText.ValidatePath6);
                 return false;
@@ -1115,12 +946,12 @@ internal class Program
         // Fail now rather than after all chapters are patched; also logs the Java version.
         RunCommand(JavaCheckTimeout, "java", "-version");
 
-        var apktoolPath = Path.Join(Path.GetDirectoryName(Environment.ProcessPath), "apktool.jar");
+        var apktoolPath = Path.Join(Path.GetDirectoryName(Environment.ProcessPath), PatcherFiles.ApktoolFileName);
 
         if (!File.Exists(apktoolPath))
             throw new FileNotFoundException(LocalizedText.ApkToolMissing);
 
-        var outputDir = Path.Join(outputPath, "packs");
+        var outputDir = Path.Join(outputPath, PatcherFiles.PacksFolderName);
         Directory.CreateDirectory(outputDir);
 
         return new AndroidPackaging(apktoolPath, outputDir,
@@ -1132,11 +963,11 @@ internal class Program
     {
         long total = 0;
 
-        foreach (var folder in _filesToPatch.Values)
+        foreach (var part in _filesToPatch)
         {
-            total += folder == ""
-                ? new FileInfo(Path.Join(gamePath, SourcePlatform.DataName)).Length
-                : GetDirectorySize(Path.Join(gamePath, folder + SourcePlatform.Suffix), "vid");
+            total += part == GameParts.Menu
+                ? new FileInfo(DataFilePath(gamePath, part)).Length
+                : GetDirectorySize(Path.Join(gamePath, GameParts.FolderName(part, SourcePlatform)), "vid");
         }
 
         return total;
@@ -1146,16 +977,16 @@ internal class Program
     {
         Directory.CreateDirectory(tmpGameDir);
 
-        foreach (var folder in _filesToPatch.Values)
+        foreach (var part in _filesToPatch)
         {
-            if (folder == "")
+            if (part == GameParts.Menu)
             {
-                FileCopyNoReadOnly(Path.Join(gamePath, SourcePlatform.DataName),
+                FileCopyNoReadOnly(DataFilePath(gamePath, part),
                     Path.Join(tmpGameDir, SourcePlatform.DataName), overwrite: true);
                 continue;
             }
 
-            var chapterDir = folder + SourcePlatform.Suffix;
+            var chapterDir = GameParts.FolderName(part, SourcePlatform);
             var source = Path.Join(gamePath, chapterDir);
 
             // videos aren't part of the packs, so they aren't copied at all
@@ -1168,39 +999,39 @@ internal class Program
         WriteLine("\n-----------------------------------");
         WriteLine(LocalizedText.PackagingPacks1);
 
-        foreach (var (chapter, value) in _filesToPatch)
+        foreach (var part in _filesToPatch)
         {
-            var fileName = chapter == "Menu" ? "selector" : value + _targetPlatform.Suffix;
-            WriteLine($"- {fileName}.pack");
+            var packName = part == GameParts.Menu ? "selector" : GameParts.FolderName(part, _targetPlatform);
+            WriteLine($"- {packName}.pack");
 
-            var chWorkDir = Path.Join(ProgramTmpPath, fileName);    // work dir for the current pack
+            var chWorkDir = Path.Join(ProgramTmpPath, packName);    // work dir for the current pack
             var chAssetsDir = Path.Join(chWorkDir, "assets");       // assets dir in work dir
             var dataPath = Path.Join(chAssetsDir, _targetPlatform.DataName);
             Directory.CreateDirectory(chWorkDir);
 
-            if (chapter == "Menu")
+            if (part == GameParts.Menu)
             {
                 Directory.CreateDirectory(chAssetsDir);
                 File.Move(Path.Join(gamePath, SourcePlatform.DataName), dataPath);
             }
             else
             {
-                Directory.Move(Path.Join(gamePath, value + SourcePlatform.Suffix), chAssetsDir);
+                Directory.Move(Path.Join(gamePath, GameParts.FolderName(part, SourcePlatform)), chAssetsDir);
                 File.Move(Path.Join(chAssetsDir, SourcePlatform.DataName),
                     Path.Join(chAssetsDir, _targetPlatform.DataName));
             }
 
-            foreach (var bak in Directory.GetFiles(chAssetsDir, "*.bak"))
+            foreach (var bak in Directory.GetFiles(chAssetsDir, "*" + PatcherFiles.BackupExtension))
                 File.Delete(bak);
 
             await File.WriteAllTextAsync(Path.Join(chWorkDir, "apktool.yml"),
-                android.Yml + "\napkFileName: " + fileName + ".pack");
+                android.Yml + "\napkFileName: " + packName + ".pack");
             await File.WriteAllTextAsync(Path.Join(chWorkDir, "AndroidManifest.xml"),
-                chapter == "Menu" && _filesToPatch.Count > 1
+                part == GameParts.Menu && _filesToPatch.Count > 1
                     ? android.Manifest.Replace("android:largeHeap=\"true\"", "")
                     : android.Manifest);
             RunCommand(ApktoolTimeout, "java", "-jar", android.ApktoolPath, "b", chWorkDir,
-                "-o", $"{Path.Join(android.OutputDir, fileName)}.pack");
+                "-o", $"{Path.Join(android.OutputDir, packName)}.pack");
             WriteLine(LocalizedText.Done1);
             DeleteDirectoryNoReadOnly(chWorkDir, true);
         }
