@@ -3,6 +3,7 @@
     <BuildDependency Project="UndertaleModTool/Underanalyzer/Underanalyzer/Underanalyzer.csproj" />
     <BuildType Project="Release" />
   </Project>
+  <Project Path="../DeltaSetup.Shared/DeltaSetup.Shared.csproj" />
   <Project Path="UndertaleModTool/Underanalyzer/Underanalyzer/Underanalyzer.csproj" />
   <Project Path="UndertaleModTool/UndertaleModLib/UndertaleModLib.csproj" />
 </Solution>

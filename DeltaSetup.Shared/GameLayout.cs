@@ -1,0 +1,98 @@
+namespace DeltaSetup.Shared;
+
+// This class describes what a game folder looks like, and how to find things in one.
+public static class GameLayout {
+    private const string GameName = "DELTARUNE";
+    public const string ChapterFolderPattern = "chapter?_*";
+    public static string ExecutableName => GameName + ".exe";
+
+    // Possible data names
+    public static IReadOnlyList<string> SourceDataNames { get; } =
+        [.. GamePlatforms.Sources.Select(platform => platform.DataName).Distinct()];
+
+    // Find the folder with the actual game data on mac and linux
+    public static string ResolveGameFolder(string path) {
+        var folder = path;
+
+        if (Directory.Exists(Path.Join(folder, GameName + ".app"))) {
+            folder = Path.Join(folder, GameName + ".app");
+        }
+
+        if (string.Equals(Path.GetExtension(folder), ".app", StringComparison.OrdinalIgnoreCase)) {
+            return Path.Combine(folder, "Contents", "Resources");
+        }
+        
+        if (File.Exists(Path.Join(folder, "assets", "game.unx"))) {
+            return Path.Join(folder, "assets");
+        }
+
+        return folder;
+    }
+
+    public static bool HasMenuData(string folder, GamePlatform source) =>
+        File.Exists(Path.Combine(folder, source.DataName));
+    
+    public static GamePlatform? DetectPlatform(string folder) {
+        foreach (var platform in GamePlatforms.Sources) {
+            if (!HasMenuData(folder, platform)) {
+                continue;
+            }
+
+            if (!platform.IsConsole || HasFolderEndingWith(folder, platform.Suffix)) {
+                return platform;
+            }
+        }
+
+        return null;
+    }
+
+    // Find all the possible data files
+    public static IReadOnlyList<int> FindParts(string folder, GamePlatform source) {
+        var dataName = source.DataName;
+        var parts = new SortedSet<int>();
+
+        if (HasMenuData(folder, source)) {
+            parts.Add(GameParts.Menu);
+        }
+
+        try {
+            foreach (var directory in Directory.EnumerateDirectories(folder, "chapter?" + source.Suffix)) {
+                var digit = Path.GetFileName(directory)["chapter".Length];
+
+                if (digit is >= '1' and <= '9' && File.Exists(Path.Combine(directory, dataName))) {
+                    parts.Add(digit - '0');
+                }
+            }
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            // unreadable folder: report what was found so far
+        }
+
+        return [.. parts];
+    }
+
+    public static string DataFilePath(string folder, GamePlatform source, int part) {
+        var partFolder = GameParts.FolderName(part, source);
+
+        return Path.Combine(folder, partFolder, source.DataName);
+    }
+
+    // Chapter folders in order
+    public static IReadOnlyList<string> ChapterFolders(string gameFolder) {
+        try {
+            return [.. Directory.EnumerateDirectories(gameFolder, ChapterFolderPattern)
+                .Order(StringComparer.Ordinal)];
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            return [];   // the chapter folders are optional
+        }
+    }
+
+    private static bool HasFolderEndingWith(string folder, string suffix) {
+        try {
+            return Directory.EnumerateDirectories(folder)
+                .Any(directory => Path.GetFileName(directory)
+                    .EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            return false;
+        }
+    }
+}

@@ -37,7 +37,8 @@
   <ItemGroup>
     <ProjectReference Include="..\UndertaleModTool\Underanalyzer\Underanalyzer\Underanalyzer.csproj" />
     <ProjectReference Include="..\UndertaleModTool\UndertaleModLib\UndertaleModLib.csproj" />
-    
+    <ProjectReference Include="..\..\DeltaSetup.Shared\DeltaSetup.Shared.csproj" />
+
     <TrimmerRootAssembly Include="DeltaPatcherCLI" />
     <TrimmerRootAssembly Include="Underanalyzer" />
     <TrimmerRootAssembly Include="UndertaleModLib" />

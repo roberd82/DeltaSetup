@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DeltaSetup.Core\DeltaSetup.Core.csproj" />
+    <ProjectReference Include="..\DeltaSetup.Shared\DeltaSetup.Shared.csproj" />
   </ItemGroup>
 
   <!-- Set by tools/build-gui.sh: the Brotli-compressed patcher for the target platform. -->
