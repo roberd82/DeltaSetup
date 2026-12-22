@@ -15,7 +15,7 @@ public static class GameValidator {
 
     // The check the page should use: it knows what each platform's folder looks like.
     public static bool IsValidGameFolder(PlatformInfo platform, string? path) {
-        if (string.IsNullOrWhiteSpace(path)) {
+        if (path == null || !Path.IsPathFullyQualified(path)) {
             return false;
         }
 

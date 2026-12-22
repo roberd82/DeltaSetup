@@ -23,5 +23,9 @@
                         HorizontalContentAlignment="Center" Click="OnBrowseOutput" />
             </Grid>
         </HeaderedContentControl>
+        
+        <TextBlock x:Name="OutputDefaultDescription" TextWrapping="Wrap" IsVisible="False" />
+
+        <TextBlock x:Name="OutputStatusText" Foreground="IndianRed" TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

@@ -55,10 +55,12 @@ public static class Strings
     public const string GamePathSubtitle = "Choose the folder in which the game is installed.";
     public const string TypicalPathPrefix = "Usually it looks like this: ";
     public const string GameFolderHeader = "Game Folder";
+    public const string OutputDefaultDescription = "If the Destination Folder is left empty, the Game Folder will be used.";
     public const string OutputFolderHeader = "Destination Folder";
     public const string Browse = "Browse...";
     public const string GameNotFound = "DELTARUNE was not found in the default folders. Please specify the path manually.";
     public const string GameFolderInvalid = "The games's required files were not found in the specified folder!";
+    public const string PathNotAbsolute = "Please enter a full path, not a relative one.";
     #endregion
     
     public static string PlatformName(GamePlatform platform)
@@ -68,6 +70,7 @@ public static class Strings
             GamePlatform.Windows => "Windows",
             GamePlatform.Droid => "Android (DeltaQuick)",
             GamePlatform.Mac => "MacOS",
+            GamePlatform.Linux => "Linux",
             _ => platform.ToString()
         };
     }

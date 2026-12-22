@@ -1,3 +1,5 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core.Tests;
 
 public class GameChaptersTests : IDisposable {
@@ -24,7 +26,7 @@ public class GameChaptersTests : IDisposable {
         Touch("chapter3_windows", "data.win");
         Directory.CreateDirectory(Path.Combine(_tmp, "chapter2_windows"));   // folder without a data file
 
-        Assert.Equal([0, 1, 3], GameChapters.Detect(Platforms.Windows, _tmp));
+        Assert.Equal([0, 1, 3], GameLayout.FindParts(_tmp, GamePlatform.Windows));
     }
 
     [Fact]
@@ -32,29 +34,37 @@ public class GameChaptersTests : IDisposable {
         Touch("game.ios");
         Touch("chapter2_mac", "game.ios");
 
-        Assert.Equal([0, 2], GameChapters.Detect(Platforms.Android, _tmp));
+        var state = new WizardState { Platform = Platforms.Android, GamePath = _tmp };
+        state.DetectPresentChapters();
+
+        Assert.Equal([0, 2], state.PresentParts);
     }
 
     [Fact]
     public void NoMenuFile_MeansNothingIsPresent() {
         Touch("chapter1_windows", "data.win");
 
-        Assert.Empty(GameChapters.Detect(Platforms.Android, _tmp));
+        var state = new WizardState { Platform = Platforms.Android, GamePath = _tmp };
+
+        Assert.Throws<FileNotFoundException>(state.DetectPresentChapters);
     }
 
     [Fact]
     public void Windows_FindsChaptersBeyondFive() {
         Touch("chapter6_windows", "data.win");
 
-        Assert.Equal([6], GameChapters.Detect(Platforms.Windows, _tmp));
+        Assert.Equal([6], GameLayout.FindParts(_tmp, GamePlatform.Windows));
     }
     
     [Fact]
-    public void SetPresentParts_DropsDeselectionsOfMissingParts_AndKeepsTheRest() {
-        var state = new WizardState();
+    public void Detect_DropsDeselectionsOfMissingParts_AndKeepsTheRest() {
+        Touch("data.win");
+        Touch("chapter1_windows", "data.win");
+        Touch("chapter2_windows", "data.win");
+        var state = new WizardState { Platform = Platforms.Windows, GamePath = _tmp };
         state.DeselectedParts.UnionWith([1, 4]);
 
-        state.SetPresentParts([0, 1, 2]);
+        state.DetectPresentChapters();
 
         Assert.Equal([0, 1, 2], state.PresentParts);
         Assert.Equal([1], state.DeselectedParts.Order());

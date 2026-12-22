@@ -11,7 +11,8 @@ public static class PatcherArgs
 			PatcherOptions.Scripts, scriptsDir
 		];
 
-		if (state.Platform.NeedsOutputPath)
+		// empty string means the output path is the same as the game path
+		if (state.Platform.NeedsOutputPath && state.OutputPath != "")
 		{
 			args.Add(PatcherOptions.Output);
 			args.Add(state.OutputPath);

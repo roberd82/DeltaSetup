@@ -5,7 +5,12 @@ namespace DeltaSetup.Core;
 // Parts are numbered 0 = the menu, N = chapter N. There is no fixed number of chapters:
 // the game folder decides which parts exist.
 public sealed class WizardState {
-	public PlatformInfo Platform { get; set; } = Platforms.Windows;
+	public PlatformInfo Platform { get; set; } =
+		OperatingSystem.IsMacOS() && Platforms.EnabledPlatforms.Contains(Platforms.Mac)
+			? Platforms.Mac
+			: OperatingSystem.IsLinux() && Platforms.EnabledPlatforms.Contains(Platforms.Linux)
+				? Platforms.Linux
+				: Platforms.Windows;
 	public string GamePath { get; set; } = "";
 	public string OutputPath { get; set; } = "";
 	public bool MakeBackups { get; set; }

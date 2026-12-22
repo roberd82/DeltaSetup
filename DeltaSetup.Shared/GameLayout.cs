@@ -15,7 +15,7 @@ public static class GameLayout {
 
     // Find the folder with the actual game data on mac and linux
     public static string ResolveGameFolder(string path) {
-        var folder = path;
+        var folder = Path.TrimEndingDirectorySeparator(path);
 
         if (Directory.Exists(Path.Join(folder, GameName + ".app"))) {
             folder = Path.Join(folder, GameName + ".app");

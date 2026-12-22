@@ -4,7 +4,6 @@ namespace DeltaSetup.Core;
 
 public sealed record PlatformInfo(
 	GamePlatform Kind,                  // which platform; names, flags and file layout come from DeltaSetup.Shared
-	bool RequiresGamePath,              // installer should look for the game
 	bool NeedsOutputPath,               // user picks an output folder
 	GamePlatform Source,                // what a valid game folder looks like
 	IReadOnlyList<string> OverrideUrls  // .7z files merged into the scripts folder
@@ -18,15 +17,23 @@ public sealed record PlatformInfo(
 
 public static class Platforms {
 	public static readonly PlatformInfo Windows = new(
-		GamePlatform.Windows, true, false, GamePlatform.Windows, []);
+		GamePlatform.Windows, false, GamePlatform.Windows, []);
 
 	public static readonly PlatformInfo Android = new(
-		GamePlatform.Droid, false,  true, GamePlatform.NotSet,
+		GamePlatform.Droid, true, GamePlatform.NotSet,
 		["https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"]);
 
 	public static readonly PlatformInfo Mac = new(
-		GamePlatform.Mac, false, false, GamePlatform.Mac, []);
+		GamePlatform.Mac, false, GamePlatform.Mac, []);
+	
+	public static readonly PlatformInfo Linux = new(
+		GamePlatform.Linux, false, GamePlatform.Linux, []);
 
-	// A property, not a field: a field would have to stay below the three above (static fields initialize in textual order).
-	public static IReadOnlyList<PlatformInfo> EnabledPlatforms => [Windows, Android, Mac];
+	// Supported platforms by the installer, what shows up in the drop-down
+	public static IReadOnlyList<PlatformInfo> EnabledPlatforms => [
+		Windows,
+		Android,
+		Mac,
+		//Linux
+	];
 }

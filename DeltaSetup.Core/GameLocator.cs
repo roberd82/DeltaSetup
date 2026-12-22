@@ -7,13 +7,14 @@ public static class GameLocator
 {
     public const string SteamAppId = "1671210";
 
-    // Full search: Steam first, then fixed locations. Returns null if nothing is found.
-    public static string? Find()
+    // Full search: Steam first, then fixed locations. Only installs that are valid for the
+    // selected platform count. Returns null if nothing is found.
+    public static string? Find(PlatformInfo platform)
     {
-        return FindInSteamRoots(GetSteamRoots()) ?? FindInDriveFallbacks();
+        return FindInSteamRoots(GetSteamRoots(), platform) ?? FindInDriveFallbacks(platform);
     }
 
-    public static string? FindInSteamRoots(IEnumerable<string> steamRoots)
+    public static string? FindInSteamRoots(IEnumerable<string> steamRoots, PlatformInfo platform)
     {
         var all = new List<string>();
         var withApp = new List<string>();
@@ -36,7 +37,7 @@ public static class GameLocator
         // Libraries that list the game are tried first, then every other library.
         foreach (var library in withApp.Concat(all))
         {
-            var found = FindInLibrary(library);
+            var found = FindInLibrary(library, platform);
             if (found != null)
             {
                 return found;
@@ -46,7 +47,7 @@ public static class GameLocator
         return null;
     }
 
-    public static string? FindInLibrary(string library)
+    public static string? FindInLibrary(string library, PlatformInfo platform)
     {
         var steamapps = Path.Combine(library, "steamapps");
         var manifest = Path.Combine(steamapps, "appmanifest_" + SteamAppId + ".acf");
@@ -74,14 +75,14 @@ public static class GameLocator
         if (appId == SteamAppId && installDir.Length > 0)
         {
             var candidate = Path.Combine(steamapps, "common", installDir);
-            if (GameValidator.IsWindowsGameFolder(candidate))
+            if (GameValidator.IsValidGameFolder(platform, candidate))
             {
                 return candidate;
             }
         }
 
         var fallback = Path.Combine(steamapps, "common", "DELTARUNE");
-        return GameValidator.IsWindowsGameFolder(fallback) ? fallback : null;
+        return GameValidator.IsValidGameFolder(platform, fallback) ? fallback : null;
     }
 
     public static IEnumerable<string> GetSteamRoots()
@@ -150,7 +151,7 @@ public static class GameLocator
     }
 
     // Non-Steam installs in the usual spots, on every ready drive (Windows only).
-    private static string? FindInDriveFallbacks()
+    private static string? FindInDriveFallbacks(PlatformInfo platform)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -174,7 +175,7 @@ public static class GameLocator
             foreach (var rel in relative)
             {
                 var candidate = Path.Combine(drive.RootDirectory.FullName, rel);
-                if (GameValidator.IsWindowsGameFolder(candidate))
+                if (GameValidator.IsValidGameFolder(platform, candidate))
                 {
                     return candidate;
                 }

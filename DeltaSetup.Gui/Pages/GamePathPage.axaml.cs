@@ -1,3 +1,4 @@
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -38,7 +39,7 @@ public partial class GamePathPage : UserControl, IWizardPage
         get {
             var state = _ctx.State;
             return IsGamePathValid()
-                   && (!state.Platform.NeedsOutputPath || !string.IsNullOrWhiteSpace(state.OutputPath));
+                   && (!state.Platform.NeedsOutputPath || Path.IsPathFullyQualified(state.OutputPath) || state.OutputPath == "");
         }
     }
 
@@ -53,6 +54,7 @@ public partial class GamePathPage : UserControl, IWizardPage
         
         GameGroup.Header = Strings.GameFolderHeader;
         OutputGroup.Header = Strings.OutputFolderHeader;
+        OutputDefaultDescription.Text = Strings.OutputDefaultDescription;
         BrowseGameButton.Content = Strings.Browse;
         BrowseOutputButton.Content = Strings.Browse;
     }
@@ -65,12 +67,13 @@ public partial class GamePathPage : UserControl, IWizardPage
             + Strings.TypicalPathPrefix + Strings.TypicalGamePath;
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
+        OutputDefaultDescription.IsVisible = OutputGroup.IsVisible;
 
         if (!IsGamePathValid())
         {
-            var found = GameLocator.Find();
+            var found = GameLocator.Find(state.Platform);
 
-            if (found != null && GameValidator.IsValidGameFolder(state.Platform, found))
+            if (found != null)
             {
                 state.GamePath = found;
             }
@@ -93,11 +96,17 @@ public partial class GamePathPage : UserControl, IWizardPage
         if (IsGamePathValid()) {
             StatusText.Text = "";
         } else if (string.IsNullOrWhiteSpace(state.GamePath)) {
-            // Only Windows searches automatically, so "not found" only makes sense there.
-            StatusText.Text = state.Platform.RequiresGamePath ? Strings.GameNotFound : "";
+            StatusText.Text = Strings.GameNotFound;
+        } else if (!Path.IsPathFullyQualified(state.GamePath)) {
+            StatusText.Text = Strings.PathNotAbsolute;
         } else {
             StatusText.Text = Strings.GameFolderInvalid;
         }
+
+        var relativeOutput = state.Platform.NeedsOutputPath
+                             && !string.IsNullOrWhiteSpace(state.OutputPath)
+                             && !Path.IsPathFullyQualified(state.OutputPath);
+        OutputStatusText.Text = relativeOutput ? Strings.PathNotAbsolute : "";
     }
 
     private void OnGamePathChanged(object? sender, TextChangedEventArgs e)
@@ -114,6 +123,7 @@ public partial class GamePathPage : UserControl, IWizardPage
     private void OnOutputPathChanged(object? sender, TextChangedEventArgs e)
     {
         _ctx.State.OutputPath = (OutputPathBox.Text ?? "").Trim();
+        UpdateStatus();
         _ctx.NotifyButtonsChanged();
     }
 

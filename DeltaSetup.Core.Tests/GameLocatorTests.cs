@@ -32,7 +32,7 @@ public class GameLocatorTests : IDisposable
         File.WriteAllText(Path.Combine(steamapps, "appmanifest_1671210.acf"),
             "\"AppState\"\n{\n\t\"appid\"\t\t\"1671210\"\n\t\"installdir\"\t\t\"DELTARUNE_Custom\"\n}\n");
 
-        Assert.Equal(game, GameLocator.FindInSteamRoots(new[] { steam }));
+        Assert.Equal(game, GameLocator.FindInSteamRoots([steam], Platforms.Windows));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class GameLocatorTests : IDisposable
             "\t\t\"apps\"\n\t\t{\n\t\t\t\"1671210\"\t\t\"123456\"\n\t\t}\n\t}\n}\n";
         File.WriteAllText(Path.Combine(steam, "steamapps", "libraryfolders.vdf"), vdf);
 
-        Assert.Equal(game, GameLocator.FindInSteamRoots(new[] { steam }));
+        Assert.Equal(game, GameLocator.FindInSteamRoots([steam], Platforms.Windows));
     }
 
     [Fact]
@@ -64,6 +64,6 @@ public class GameLocatorTests : IDisposable
         Directory.CreateDirectory(game);
         File.WriteAllText(Path.Combine(game, "DELTARUNE.exe"), "");   // no data.win
 
-        Assert.Null(GameLocator.FindInSteamRoots(new[] { steam }));
+        Assert.Null(GameLocator.FindInSteamRoots([steam], Platforms.Windows));
     }
 }
