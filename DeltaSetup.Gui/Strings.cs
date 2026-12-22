@@ -46,6 +46,24 @@ public static class Strings
     public const string AdvancedBackups = "Back up original files";
     public static string ChapterName(int number) => "Chapter " + number;
     public const string MenuName = "Menu";
+    
+    // Help dialog about offline installation
+    public const string OfflineHelpLabel = "Offline help";
+    public const string OfflineHelpTitle = "Offline installation";
+    public const string OfflineHelpIntro =
+        "You can download the files without unpacking them and put them in the folder below. " +
+        "The installer will ask whether to use each one, and downloads whatever is missing.";
+    public const string OfflineHelpLang = "the language files";
+    public const string OfflineHelpScripts = "the translation mod (always needed)";
+    public const string OfflineHelpBorders = "needed only if you install borders";
+    public static string OfflineHelpOverride(string platform, string fileName) =>
+        $"extra files for {platform} only. Rename the download to {fileName}.";
+    public const string OfflineHelpApktool =
+        "required for Android, never downloaded by the installer. " +
+        "Remove the version number from its name.";
+    public const string OfflineHelpApktoolUrl = "https://github.com/iBotPeaches/Apktool/releases/latest";
+    public const string CopyLinkAddress = "Copy link address";
+    public const string CopyText = "Copy text";
     #endregion
     
     public const string JavaMissing = "Java was not found in PATH, but installing for Android needs it. Install Java and restart the installer.";

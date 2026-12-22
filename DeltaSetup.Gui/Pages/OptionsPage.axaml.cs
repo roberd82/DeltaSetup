@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
@@ -7,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using DeltaSetup.Core;
+using DeltaSetup.Gui.Dialogs;
 
 namespace DeltaSetup.Gui.Pages;
 
@@ -47,6 +49,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 		IntroText.Text = Strings.ComponentsIntro;
 		PlatformLabel.Text = Strings.PlatformLabel;
 		JavaMessage.Text = Strings.JavaMissing;
+		HelpLabel.Text = Strings.OfflineHelpLabel;
 		ComponentsGroup.Header = Strings.ComponentsLabel;
 		DescriptionGroup.Header = Strings.DescriptionLabel;
 
@@ -79,22 +82,36 @@ public partial class OptionsPage : UserControl, IWizardPage
 		_ = RefreshJavaAsync();
 	}
 
+	private async void OnHelp(object? sender, RoutedEventArgs e)
+	{
+		if (TopLevel.GetTopLevel(this) is Window owner)
+		{
+			await OfflineHelpDialog.ShowAsync(owner);
+		}
+	}
+
 	private void BuildPlatformCombo()
 	{
 		foreach (var platform in Platforms.EnabledPlatforms)
 		{
 			PlatformCombo.Items.Add(Strings.PlatformName(platform.Kind));
 		}
+		
+		var current = Platforms.EnabledPlatforms.ToList().IndexOf(_ctx.State.Platform);
 
-		PlatformCombo.SelectedIndex = 0;
+		if (current < 0)
+		{
+			current = 0;
+			_ctx.State.Platform = Platforms.EnabledPlatforms[current];
+		}
+
+		PlatformCombo.SelectedIndex = current;
 		PlatformCombo.SelectionChanged += OnPlatformChanged;
 
-		// With a single platform there is nothing to choose, so give the space away.
+		// With a single platform there is nothing to choose. The column stays for the help button.
 		if (Platforms.EnabledPlatforms.Count <= 1)
 		{
 			PlatformPanel.IsVisible = false;
-			RootGrid.ColumnDefinitions[0].Width = new GridLength(0);
-			RootGrid.ColumnDefinitions[1].Width = new GridLength(0);
 		}
 	}
 

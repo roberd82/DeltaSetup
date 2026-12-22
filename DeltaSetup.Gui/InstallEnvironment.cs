@@ -21,7 +21,7 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 		return EmbeddedPatcher.PrepareAsync(workspace, ct);
 	}
 
-	private static string FindOfflineFolder() {
+	internal static string FindOfflineFolder() {
 		var exe = Environment.ProcessPath;
 
 		// Started through the dotnet host (dotnet run): the build output folder is the best guess.

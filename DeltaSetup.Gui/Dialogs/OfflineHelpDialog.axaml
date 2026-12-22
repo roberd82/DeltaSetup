@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DeltaSetup.Gui.Dialogs.OfflineHelpDialog"
+        Width="440" SizeToContent="Height"
+        CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource ClassicWindowBackground}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="LinkBrush" Color="#0066CC" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="LinkBrush" Color="#4CC2FF" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="HyperlinkButton">
+            <Setter Property="Foreground" Value="{DynamicResource LinkBrush}" />
+        </Style>
+    </Window.Styles>
+    
+    <Grid>
+    <StackPanel Margin="16" Spacing="12">
+        <TextBlock x:Name="IntroText" TextWrapping="Wrap" />
+        <SelectableTextBlock x:Name="FolderText" TextWrapping="Wrap" FontWeight="Bold" />
+        <StackPanel x:Name="FilePanel" Spacing="6" />
+        <Button x:Name="OkButton" Classes="default" IsDefault="True" IsCancel="True" Width="80"
+                HorizontalAlignment="Right" HorizontalContentAlignment="Center" Click="OnOk" />
+    </StackPanel>
+
+        <!-- Shows where a hovered link goes, like a browser's status bar. -->
+        <Border x:Name="LinkPreview" IsVisible="False" IsHitTestVisible="False"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" MaxWidth="330"
+                Padding="4,1" BorderThickness="0,1,1,0" BorderBrush="Gray"
+                Background="{DynamicResource ClassicWindowBackground}">
+            <TextBlock x:Name="LinkPreviewText" FontSize="11" />
+        </Border>
+    </Grid>
+</Window>

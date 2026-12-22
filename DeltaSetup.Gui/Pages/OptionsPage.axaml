@@ -7,12 +7,22 @@
 
         <Grid x:Name="RootGrid" Grid.Row="1" ColumnDefinitions="160,12,*,12,160">
 
-            <!-- Column 1: platform -->
-            <StackPanel x:Name="PlatformPanel" Grid.Column="0" Spacing="4">
-                <TextBlock x:Name="PlatformLabel" TextWrapping="Wrap" />
-                <ComboBox x:Name="PlatformCombo" HorizontalAlignment="Stretch" />
-                <TextBlock x:Name="JavaMessage" TextWrapping="Wrap" IsVisible="False" Foreground="IndianRed" />
-            </StackPanel>
+            <!-- Column 1: platform, with the offline help at the bottom -->
+            <DockPanel Grid.Column="0">
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <TextBlock x:Name="HelpLabel" VerticalAlignment="Top" />
+                    <Button x:Name="HelpButton" Content="?" FontWeight="Bold"
+                            Width="20" Height="20" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="12"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                            Click="OnHelp" />
+                </StackPanel>
+
+                <StackPanel x:Name="PlatformPanel" Spacing="4">
+                    <TextBlock x:Name="PlatformLabel" TextWrapping="Wrap" />
+                    <ComboBox x:Name="PlatformCombo" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="JavaMessage" TextWrapping="Wrap" IsVisible="False" Foreground="IndianRed" />
+                </StackPanel>
+            </DockPanel>
 
             <!-- Column 2: component list -->
             <HeaderedContentControl x:Name="ComponentsGroup" Grid.Column="2" Classes="GroupBox">
