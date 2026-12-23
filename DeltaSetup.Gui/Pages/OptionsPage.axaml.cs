@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using DeltaSetup.Core;
 using DeltaSetup.Gui.Dialogs;
+using DeltaSetup.Shared;
 
 namespace DeltaSetup.Gui.Pages;
 

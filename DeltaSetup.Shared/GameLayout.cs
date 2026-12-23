@@ -2,9 +2,11 @@ namespace DeltaSetup.Shared;
 
 // This class describes what a game folder looks like, and how to find things in one.
 public static class GameLayout {
-    private const string GameName = "DELTARUNE";
+    public const string GameName = "DELTARUNE";
+    public const string LangFolderName = "lang";     // the translation's language files
+    public const string VideoFolderName = "vid";     // in chapter folders
     public const string ChapterFolderPattern = "chapter?_*";
-    public static string ExecutableName => GameName + ".exe";
+    public static string ExecutableName => GameName.ToUpperInvariant() + ".exe";
 
     // Possible data names
     public static IReadOnlyList<string> SourceDataNames { get; } =
@@ -17,8 +19,8 @@ public static class GameLayout {
     public static string ResolveGameFolder(string path) {
         var folder = Path.TrimEndingDirectorySeparator(path);
 
-        if (Directory.Exists(Path.Join(folder, GameName + ".app"))) {
-            folder = Path.Join(folder, GameName + ".app");
+        if (Directory.Exists(Path.Join(folder, GameName.ToUpperInvariant() + ".app"))) {
+            folder = Path.Join(folder, GameName.ToUpperInvariant() + ".app");
         }
 
         if (string.Equals(Path.GetExtension(folder), ".app", StringComparison.OrdinalIgnoreCase)) {

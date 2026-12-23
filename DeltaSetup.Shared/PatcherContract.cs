@@ -27,5 +27,7 @@ public static class PatcherFiles {
     public const string ReplacedExtension = ".old";   // the original file, only exist when swapping the patched file
     public const string LogFileName = "deltapatcher-log.txt";
     public const string ApktoolFileName = "apktool.jar";   // must be next to the patcher for Android
+    public const string BordersFolderName = "borders";     // next to the scripts folder
+    public const string BordersScriptName = "borders";     // the chapter's borders.csx
     public const string PacksFolderName = "packs";         // folder int the output directory where Android packs are written
 }

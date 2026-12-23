@@ -1,11 +1,9 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core;
 
 internal static class FsUtil
 {
-	// Linux paths are case-sensitive; Windows and (usually) macOS are not.
-	public static StringComparer Comparer =>
-		OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-
 	public static string Normalize(string path)
 	{
 		var result = path.Trim();
@@ -40,7 +38,7 @@ internal static class FsUtil
 
 		foreach (var existing in paths)
 		{
-			if (Comparer.Equals(existing, normalized))
+			if (FileUtil.PathComparer.Equals(existing, normalized))
 			{
 				return;
 			}
@@ -60,14 +58,5 @@ internal static class FsUtil
 		{
 			return [];
 		}
-	}
-	
-	// Deletes a folder even when it contains read-only files, which would make a plain delete fail.
-	public static void DeleteDirectory(string path) {
-		foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) {
-			File.SetAttributes(file, FileAttributes.Normal);
-		}
-
-		Directory.Delete(path, recursive: true);
 	}
 }

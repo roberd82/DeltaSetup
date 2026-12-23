@@ -35,7 +35,7 @@ public sealed class WizardState {
 	public void SetValidGamePath(string path) {
 		var normalized = Path.TrimEndingDirectorySeparator(path);
 
-		if (_selectionPath != null && FsUtil.Comparer.Equals(normalized, _selectionPath)) {
+		if (_selectionPath != null && FileUtil.PathComparer.Equals(normalized, _selectionPath)) {
 			return;
 		}
 

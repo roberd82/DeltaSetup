@@ -12,6 +12,7 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
         ct.ThrowIfCancellationRequested();
 
         var startedUtc = DateTime.UtcNow.AddSeconds(-5);    // clocks and file timestamps can differ a little
+        await Task.Run(() => TempFolders.SweepStale(TempFolders.InstallerPrefix), ct);
         using var workspace = Workspace.Create();
 
         try {
@@ -27,7 +28,7 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             }
 
             // 0b. Backups from an earlier run: ask now, but only restore once everything is fetched.
-            var backups = await Task.Run(() => BackupManager.Find(state), ct);
+            var backups = await Task.Run(() => FindBackups(state), ct);
             var restoreBackups = backups.Count > 0
                                  && await environment.ConfirmRestoreBackupsAsync(
                                      [.. backups.Select(backup => backup.DisplayName)], state.MakeBackups);
@@ -64,8 +65,9 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
                 progress?.Report(new InstallProgress(InstallStep.Restoring, InstallItem.Backups));
 
                 try {
-                    await BackupManager.RestoreAsync(backups, new ProgressAdapter<double>(fraction =>
-                        progress?.Report(new InstallProgress(InstallStep.Restoring, InstallItem.Backups, fraction))));
+                    var restored = new ProgressAdapter<double>(fraction =>
+                        progress?.Report(new InstallProgress(InstallStep.Restoring, InstallItem.Backups, fraction)));
+                    await Task.Run(() => GameFiles.RestoreBackups(backups, restored), CancellationToken.None);
                 } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
                     return InstallResult.Failed(InstallFailure.Restore, Describe(ex));
                 }
@@ -73,14 +75,14 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
 
             // 3. Unpack. The language files go straight into the game (or output) folder.
             if (lang != null) {
-                var destination = InstallPaths.LangDestination(state);
+                var destination = GameLayout.ResolveGameFolder(state.Platform.NeedsOutputPath && state.OutputPath != "" ? state.OutputPath : state.GamePath);
 
                 // Replace an existing lang folder instead of merging into it, so files that
                 // the new translation no longer has don't stay behind.
-                var oldLang = Path.Combine(destination, InstallPaths.LangFolderName);
+                var oldLang = Path.Combine(destination, GameLayout.LangFolderName);
 
                 if (Directory.Exists(oldLang)) {
-                    await Task.Run(() => FsUtil.DeleteDirectory(oldLang), ct);
+                    await Task.Run(() => FileUtil.DeleteDirectory(oldLang), ct);
                 }
 
                 await ExtractAsync(lang, destination, InstallItem.Lang, 0, 0, progress, ct);
@@ -125,6 +127,13 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             return InstallResult.Failed(InstallFailure.Files, Describe(ex));
         }
+    }
+
+    // Platforms with an output folder patch a temporary copy, so the game folder has no backups.
+    private static IReadOnlyList<BackupFile> FindBackups(WizardState state) {
+        return state.Platform.NeedsOutputPath
+            ? []
+            : GameFiles.FindBackups(GameLayout.ResolveGameFolder(state.GamePath));
     }
 
     // Offline file next to the installer (if the user accepts it), otherwise a download.

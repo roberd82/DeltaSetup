@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using Microsoft.Win32;
+using DeltaSetup.Shared;
 
 namespace DeltaSetup.Core;
 
@@ -81,7 +82,7 @@ public static class GameLocator
             }
         }
 
-        var fallback = Path.Combine(steamapps, "common", "DELTARUNE");
+        var fallback = Path.Combine(steamapps, "common", GameLayout.GameName);
         return GameValidator.IsValidGameFolder(platform, fallback) ? fallback : null;
     }
 
@@ -159,10 +160,10 @@ public static class GameLocator
         }
 
         string[] relative = [
-            @"Program Files (x86)\Steam\steamapps\common\DELTARUNE",
-            @"Program Files (x86)\DELTARUNE",
-            @"DELTARUNE",
-            @"Program Files\DELTARUNE"
+            @"Program Files (x86)\Steam\steamapps\common\" + GameLayout.GameName,
+            @"Program Files (x86)\" + GameLayout.GameName,
+            GameLayout.GameName,
+            @"Program Files\"  + GameLayout.GameName
         ];
 
         foreach (DriveInfo drive in DriveInfo.GetDrives())

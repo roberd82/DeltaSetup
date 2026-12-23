@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using DeltaSetup.Core;
 using DeltaSetup.Gui.Dialogs;
+using DeltaSetup.Shared;
 
 namespace DeltaSetup.Gui;
 

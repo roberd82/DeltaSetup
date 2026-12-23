@@ -1,3 +1,5 @@
+using DeltaSetup.Shared;
+
 namespace DeltaSetup.Core.Tests;
 
 internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) : IInstallEnvironment {
@@ -351,7 +353,7 @@ public sealed class InstallerTests : IDisposable {
         File.WriteAllText(Path.Combine(_game, "notes.txt.bak"), "x");
         File.WriteAllText(Path.Combine(_game, "data.win.bak"), "x");
 
-        var found = BackupManager.Find(_game);
+        var found = GameFiles.FindBackups(_game);
 
         Assert.Equal(["data.win.bak"], found.Select(backup => backup.DisplayName));
     }

@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime;
@@ -18,29 +17,13 @@ namespace DeltaPatcherCLI;
 
 internal class Program
 {
-    // One data file that is being replaced. The new content is staged next to it, and while the files
-    // are swapped the original waits as "replaced", so a failure half way can be rolled back.
-    private sealed class PendingFile(string target)
-    {
-        public string Target { get; } = target;
-        public string Staged => Target + PatcherFiles.StagedExtension;
-        public string Old => Target + PatcherFiles.ReplacedExtension;
-        public bool OriginalMoved { get; set; }
-        public bool PatchedInPlace { get; set; }
-    }
-
     private sealed record AndroidPackaging(string ApktoolPath, string OutputDir, string Yml, string Manifest);
 
-    private const string TmpDirPrefix = "DeltaPatcher-";
-    private static readonly TimeSpan StaleTmpAge = TimeSpan.FromHours(24);
     private static readonly TimeSpan JavaCheckTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ApktoolTimeout = TimeSpan.FromMinutes(20);
     
-    private static readonly StringComparer PathComparer =
-        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
     // One folder per run, so two patchers (or a leftover of a killed one) never trip over each other.
-    public static readonly string ProgramTmpPath = Path.Join(Path.GetTempPath(), TmpDirPrefix + Guid.NewGuid().ToString("N"));
+    public static readonly string ProgramTmpPath = TempFolders.NewPath(TempFolders.PatcherPrefix);
 
     // Message boxes only when a person is at this console; see ScriptGlobals.ShowMessage.
     internal static bool UseNativeDialogs => OperatingSystem.IsWindows() && !Console.IsOutputRedirected;
@@ -77,7 +60,8 @@ internal class Program
                 e.Cancel = true;
         };
 
-        SweepStaleTempDirectories();
+        // "DeltaPatcher" is the fixed folder old versions used
+        TempFolders.SweepStale(TempFolders.PatcherPrefix, legacyName: "DeltaPatcher");
 
         var gamePath = "";
         var logDirectory = "";      // where the failure log goes unless --log says otherwise
@@ -138,7 +122,7 @@ internal class Program
                         _addBorders = true;
                         // needs to be next to scripts folder
                         if (i + 1 < args.Length && Directory.Exists(args[i + 1]))
-                            CopyDirectory(args[++i], Path.Join(ProgramTmpPath, "borders"));
+                            FileUtil.CopyDirectory(args[++i], Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName));
                         break;
                     case var flag when GamePlatforms.Flags.TryGetValue(flag, out var platform):
                         _targetPlatform = platform;
@@ -183,15 +167,15 @@ internal class Program
             if (_targetPlatform.AddBorders.HasValue)
                 _addBorders = _targetPlatform.AddBorders.Value;
             
-            if (_addBorders && !Directory.Exists(Path.Join(ProgramTmpPath, "borders")))
+            if (_addBorders && !Directory.Exists(Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName)))
             {
-                if (Directory.Exists(Path.Join(scriptsPath, "..", "borders")))
-                    CopyDirectory(Path.Join(scriptsPath, "..", "borders"), Path.Join(ProgramTmpPath, "borders"));
+                if (Directory.Exists(Path.Join(scriptsPath, "..", PatcherFiles.BordersFolderName)))
+                    FileUtil.CopyDirectory(Path.Join(scriptsPath, "..", PatcherFiles.BordersFolderName), Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName));
                 else
                     throw new DirectoryNotFoundException(LocalizedText.BordersError1);
             }
             
-            CopyDirectory(scriptsPath, Path.Join(ProgramTmpPath, "scripts"));
+            FileUtil.CopyDirectory(scriptsPath, Path.Join(ProgramTmpPath, "scripts"));
             scriptsPath = Path.Join(ProgramTmpPath, "scripts");
             
             if (overridePaths is not null)
@@ -215,7 +199,8 @@ internal class Program
             }
 
             if (_targetPlatform != GamePlatform.Droid)
-                RecoverInterruptedRuns(gamePath);
+                GameFiles.RecoverInterruptedRuns(gamePath,
+                    target => WriteLine($"{LocalizedText.RecoveredFile} {target}"));
 
             _filesToPatch ??= [.. GameLayout.FindParts(gamePath, SourcePlatform)];
             if (_filesToPatch.Count == 0)
@@ -424,64 +409,25 @@ internal class Program
     
     private static void RunCommand(TimeSpan timeout, string fileName, params string[] arguments)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = fileName,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+        var startInfo = ProcessRunner.CreateStartInfo(fileName, arguments);
+        int exitCode;
 
-        foreach (var argument in arguments)
-            startInfo.ArgumentList.Add(argument);
-
-        Process process;
         try
         {
-            process = Process.Start(startInfo)
-                      ?? throw new InvalidOperationException($"\"{fileName}\" could not be started.");
+            exitCode = ProcessRunner.RunAsync(startInfo, line => WriteLine(line), timeout).GetAwaiter().GetResult();
         }
         catch (Win32Exception ex)
         {
             // typically: the program isn't installed or isn't in PATH
             throw new InvalidOperationException($"\"{fileName}\" could not be started: {ex.Message}", ex);
         }
-
-        using (process)
+        catch (TimeoutException)
         {
-            // Read both streams while the program runs: a pipe nobody reads blocks it forever.
-            // The two handlers run on different threads, hence the lock around the shared log.
-            var sync = new object();
-            process.OutputDataReceived += (_, e) =>
-            {
-                if (e.Data != null)
-                    lock (sync)
-                        WriteLine(e.Data);
-            };
-            process.ErrorDataReceived += (_, e) =>
-            {
-                if (e.Data != null)
-                    lock (sync)
-                        WriteLine(e.Data);
-            };
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-
-            if (!process.WaitForExit(timeout))
-            {
-                try { process.Kill(entireProcessTree: true); }
-                catch (InvalidOperationException) { } // finished in the meantime
-
-                process.WaitForExit();
-                throw new TimeoutException(string.Format(LocalizedText.CommandTimedOut, fileName));
-            }
-
-            process.WaitForExit();   // also waits until both streams are fully read
-
-            if (process.ExitCode != 0)
-                throw new InvalidOperationException($"\"{fileName}\" failed with exit code {process.ExitCode}.");
+            throw new TimeoutException(string.Format(LocalizedText.CommandTimedOut, fileName));
         }
+
+        if (exitCode != 0)
+            throw new InvalidOperationException($"\"{fileName}\" failed with exit code {exitCode}.");
     }
 
     public static void WriteLine(string line = null, bool onlyToFile = false)
@@ -526,71 +472,12 @@ internal class Program
         return null;
     }
 
-    private static void RemoveReadOnlyAttr(string path, bool isDirectory = false)
-    {
-        if (!isDirectory)
-        {
-            try
-            {
-                FileInfo fileInfo = new(path);
-                if (!fileInfo.Exists)
-                    return;
-
-                if (fileInfo.IsReadOnly)
-                    fileInfo.IsReadOnly = false;
-            }
-            catch
-            {
-                WriteLine($"{LocalizedText.ReadonlyWarningFile} \"{Path.GetFileName(path)}\".");
-            }
-
-            return;
-        }
-
-        try
-        {
-            DirectoryInfo dirInfo = new(path);
-            if (!dirInfo.Exists)
-                return;
-
-            if (dirInfo.Attributes.HasFlag(FileAttributes.ReadOnly))
-                dirInfo.Attributes &= ~FileAttributes.ReadOnly;
-
-            foreach (var file in dirInfo.GetFiles("*", SearchOption.AllDirectories))
-            {
-                if (file.IsReadOnly)
-                    file.IsReadOnly = false;
-            }
-        }
-        catch
-        {
-            WriteLine($"{LocalizedText.ReadonlyWarningDir} \"{Path.GetDirectoryName(path)}\".");
-        }
-    }
-    public static void FileCopyNoReadOnly(string sourceFileName, string destFileName, bool overwrite = false)
-    {
-        RemoveReadOnlyAttr(destFileName);
-        File.Copy(sourceFileName, destFileName, overwrite);
-    }
-    public static FileStream FileCreateNoReadOnly(string filePath)
-    {
-        RemoveReadOnlyAttr(filePath);
-        return File.Create(filePath);
-    }
-    public static void DeleteDirectoryNoReadOnly(string dirPath, bool recursive = false)
-    {
-        if (!Directory.Exists(dirPath))
-            return;
-        RemoveReadOnlyAttr(dirPath, isDirectory: true);
-        Directory.Delete(dirPath, recursive);
-    }
-
     // Cleanup is best effort: nothing in here may turn a finished patch into a failed one.
     private static void TryDeleteDirectory(string path, bool silent = false)
     {
         try
         {
-            DeleteDirectoryNoReadOnly(path, true);
+            FileUtil.DeleteDirectory(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -612,56 +499,6 @@ internal class Program
         }
     }
 
-    // Temp folders of runs that were killed (the GUI's cancel, a crash, a power cut) are never cleaned by
-    // their owner. This picks up everything older than a day, including the fixed folder old versions used.
-    private static void SweepStaleTempDirectories()
-    {
-        try
-        {
-            var cutoff = DateTime.UtcNow - StaleTmpAge;
-
-            foreach (var dir in Directory.EnumerateDirectories(Path.GetTempPath(), "DeltaPatcher*"))
-            {
-                var name = Path.GetFileName(dir);
-                if (name != "DeltaPatcher" && !name.StartsWith(TmpDirPrefix, StringComparison.Ordinal))
-                    continue;
-
-                if (PathComparer.Equals(dir, ProgramTmpPath) || Directory.GetLastWriteTimeUtc(dir) >= cutoff)
-                    continue;
-
-                TryDeleteDirectory(dir, silent: true);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // the sweep is a courtesy
-        }
-    }
-
-    public static void CopyDirectory(string sourceDir, string destDir, string[] excludedPaths = null)
-    {
-        excludedPaths ??= [];
-        Directory.CreateDirectory(destDir);
-
-        foreach (var file in Directory.GetFiles(sourceDir))
-        {
-            if (excludedPaths.Contains(file, PathComparer))
-                continue;
-
-            var destFile = Path.Combine(destDir, Path.GetFileName(file));
-            FileCopyNoReadOnly(file, destFile, overwrite: true);
-        }
-
-        foreach (var dir in Directory.GetDirectories(sourceDir))
-        {
-            if (excludedPaths.Contains(dir, PathComparer))
-                continue;
-
-            var destSubDir = Path.Combine(destDir, Path.GetFileName(dir));
-            CopyDirectory(dir, destSubDir, excludedPaths);
-        }
-    }
-
     private static long GetDirectorySize(string path, string skipTopLevelDirectory = null)
     {
         long size = 0;
@@ -671,7 +508,7 @@ internal class Program
 
         foreach (var dir in Directory.EnumerateDirectories(path))
         {
-            if (skipTopLevelDirectory is not null && PathComparer.Equals(Path.GetFileName(dir), skipTopLevelDirectory))
+            if (skipTopLevelDirectory is not null && FileUtil.PathComparer.Equals(Path.GetFileName(dir), skipTopLevelDirectory))
                 continue;
 
             size += GetDirectorySize(dir);
@@ -749,30 +586,7 @@ internal class Program
         EnsureFreeSpace(gamePath, total);   // the staged copies exist next to the originals until the swap
     }
 
-    // If a run died between "original moved away" and "new file moved in", the game has no data file at all.
-    // The original is still there as ".old": put it back before anything else looks at the folder.
-    private static void RecoverInterruptedRuns(string gamePath)
-    {
-        List<string> folders = [gamePath, .. GameLayout.ChapterFolders(gamePath)];
-
-        foreach (var folder in folders)
-        {
-            foreach (var name in GameLayout.SourceDataNames)
-            {
-                var target = Path.Combine(folder, name);
-                var old = target + PatcherFiles.ReplacedExtension;
-
-                if (File.Exists(old) && !File.Exists(target))
-                {
-                    File.Move(old, target);
-                    WriteLine($"{LocalizedText.RecoveredFile} {target}");
-                }
-            }
-        }
-    }
-
-    // Swaps the staged files in. Either all of them end up in place or none does: when one step fails,
-    // everything done so far is undone, and the exception goes on to the caller.
+    // The file swap itself is GameFiles.Commit; this words what it has to say.
     private static void CommitFiles(List<PendingFile> files, bool makeBackups)
     {
         WriteLine(LocalizedText.Committing);
@@ -780,41 +594,7 @@ internal class Program
 
         try
         {
-            try
-            {
-                foreach (var file in files)
-                {
-                    RemoveReadOnlyAttr(file.Target);
-
-                    File.Move(file.Target, file.Old, overwrite: true);
-                    file.OriginalMoved = true;
-
-                    File.Move(file.Staged, file.Target);
-                    file.PatchedInPlace = true;
-                }
-            }
-            catch
-            {
-                WriteLine(LocalizedText.CommitFailed);
-                RollBack(files);
-                throw;
-            }
-
-            // Point of no return: the patch is in place. What is left only decides what happens to the originals.
-            foreach (var file in files)
-            {
-                try
-                {
-                    if (makeBackups)
-                        File.Move(file.Old, file.Target + PatcherFiles.BackupExtension, overwrite: true);
-                    else
-                        File.Delete(file.Old);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    WriteLine($"{LocalizedText.BackupWarning} \"{file.Target}\": {ex.Message}");
-                }
-            }
+            GameFiles.Commit(files, makeBackups, ReportProblem);
         }
         finally
         {
@@ -822,27 +602,16 @@ internal class Program
         }
     }
 
-    private static void RollBack(List<PendingFile> files)
+    private static void ReportProblem(GameFileProblem problem, string path, Exception ex)
     {
-        for (var i = files.Count - 1; i >= 0; i--)
+        WriteLine(problem switch
         {
-            var file = files[i];
-            if (!file.OriginalMoved)
-                continue;
-
-            try
-            {
-                if (file.PatchedInPlace && File.Exists(file.Target))
-                    File.Delete(file.Target);
-
-                File.Move(file.Old, file.Target, overwrite: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // The original is still next to it as ".old", so nothing is lost; say where it is.
-                WriteLine($"{LocalizedText.RollbackFailed} \"{file.Old}\": {ex.Message}");
-            }
-        }
+            GameFileProblem.ReadOnly => $"{LocalizedText.ReadonlyWarningFile} \"{Path.GetFileName(path)}\".",
+            GameFileProblem.CommitFailed => LocalizedText.CommitFailed,
+            GameFileProblem.RollbackFailed => $"{LocalizedText.RollbackFailed} \"{path}\": {ex.Message}",
+            GameFileProblem.BackupFailed => $"{LocalizedText.BackupWarning} \"{path}\": {ex.Message}",
+            _ => problem.ToString()
+        });
     }
 
     private static bool ValidatePaths(string gamePath, string scriptsPath)
@@ -918,7 +687,7 @@ internal class Program
             if (File.Exists(sharedFragment))
             {
                 excludedPaths.Add(sharedFragment);
-                FileCopyNoReadOnly(sharedFragment,
+                FileUtil.CopyFile(sharedFragment,
                     Path.Join(scriptsPath, FindFreeName(scriptsPath, "MoreSharedCodeChanges.txt")));
             }
 
@@ -933,10 +702,10 @@ internal class Program
                 Directory.CreateDirectory(targetDir);
 
                 excludedPaths.Add(fragment);
-                FileCopyNoReadOnly(fragment, Path.Join(targetDir, FindFreeName(targetDir, "MoreCodeChanges.txt")));
+                FileUtil.CopyFile(fragment, Path.Join(targetDir, FindFreeName(targetDir, "MoreCodeChanges.txt")));
             }
 
-            CopyDirectory(overridePath, scriptsPath, [.. excludedPaths]);
+            FileUtil.CopyDirectory(overridePath, scriptsPath, [.. excludedPaths]);
         }
     }
 
@@ -967,7 +736,7 @@ internal class Program
         {
             total += part == GameParts.Menu
                 ? new FileInfo(DataFilePath(gamePath, part)).Length
-                : GetDirectorySize(Path.Join(gamePath, GameParts.FolderName(part, SourcePlatform)), "vid");
+                : GetDirectorySize(Path.Join(gamePath, GameParts.FolderName(part, SourcePlatform)), GameLayout.VideoFolderName);
         }
 
         return total;
@@ -981,7 +750,7 @@ internal class Program
         {
             if (part == GameParts.Menu)
             {
-                FileCopyNoReadOnly(DataFilePath(gamePath, part),
+                FileUtil.CopyFile(DataFilePath(gamePath, part),
                     Path.Join(tmpGameDir, SourcePlatform.DataName), overwrite: true);
                 continue;
             }
@@ -990,7 +759,7 @@ internal class Program
             var source = Path.Join(gamePath, chapterDir);
 
             // videos aren't part of the packs, so they aren't copied at all
-            CopyDirectory(source, Path.Join(tmpGameDir, chapterDir), [Path.Join(source, "vid")]);
+            FileUtil.CopyDirectory(source, Path.Join(tmpGameDir, chapterDir), [Path.Join(source, GameLayout.VideoFolderName)]);
         }
     }
 
@@ -1033,7 +802,7 @@ internal class Program
             RunCommand(ApktoolTimeout, "java", "-jar", android.ApktoolPath, "b", chWorkDir,
                 "-o", $"{Path.Join(android.OutputDir, packName)}.pack");
             WriteLine(LocalizedText.Done1);
-            DeleteDirectoryNoReadOnly(chWorkDir, true);
+            FileUtil.DeleteDirectory(chWorkDir);
         }
     }
     #endregion
@@ -1081,8 +850,8 @@ internal class Program
             WriteLine($"===== {LocalizedText.ApplyPatch1} {chapter.ToUpperInvariant()} =====");
             WriteLine($"{LocalizedText.ApplyPatch2} {dataWinPath}");
 
-            if (_addBorders && File.Exists(Path.Combine(scriptsPath, chapter, "borders.csx")))
-                scriptList.Insert(0, Path.Combine(chapter, "borders"));
+            if (_addBorders && File.Exists(Path.Combine(scriptsPath, chapter, PatcherFiles.BordersScriptName + ".csx")))
+                scriptList.Insert(0, Path.Combine(chapter, PatcherFiles.BordersScriptName));
 
             if (!File.Exists(dataWinPath))
                 throw new FileNotFoundException($"{LocalizedText.ApplyPatch4} {dataWinPath}");
@@ -1129,7 +898,7 @@ internal class Program
             }
             
             WriteLine(LocalizedText.ApplyPatch8);
-            await using (var fileStream = FileCreateNoReadOnly(outputFile ?? dataWinPath))
+            await using (var fileStream = FileUtil.CreateFile(outputFile ?? dataWinPath))
             {
                 UndertaleIO.Write(fileStream, data);
             }
