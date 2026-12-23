@@ -3,7 +3,7 @@
 <plist version="1.0">
     <dict>
         <key>CFBundleName</key><string>DeltaSetup</string>
-        <key>CFBundleDisplayName</key><string>DELTARUNE Setup</string>
+        <key>CFBundleDisplayName</key><string>DeltaSetup</string>
         <key>CFBundleIdentifier</key><string>app.deltasetup.installer</string>
         <key>CFBundleExecutable</key><string>DeltaSetup.Gui</string>
         <key>CFBundleIconFile</key><string>icon</string>

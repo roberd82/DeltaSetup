@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime;
 using System.Text;
@@ -37,7 +37,6 @@ internal class Program
     private static GamePlatform SourcePlatform { get => field is GamePlatform.NotSet ? _targetPlatform : field; set; } = GamePlatform.NotSet;
     private static bool _makeBackups;
     private static bool _addBorders;
-    private static bool _scriptApiPinned;
     private static volatile bool _committing;
     private static List<int> _filesToPatch;           // 0 = menu, number = chapter number
 
@@ -355,8 +354,8 @@ internal class Program
         WriteLine(LocalizedText.Usage3);
 
         WriteLine(OperatingSystem.IsWindows()
-            ? "DeltaPatcherCLI.exe --game \"C:\\Games\\DELTARUNE\" --scripts \"C:\\Temp\\scripts\""
-            : "DeltaPatcherCLI --game \"/home/User/Games/DELTARUNE\" --scripts \"/home/User/Temp/scripts\"");
+            ? $"DeltaPatcherCLI.exe --game \"C:\\Games\\{GameLayout.GameName}\" --scripts \"C:\\Temp\\scripts\""
+            : $"DeltaPatcherCLI --game \"/home/User/Games/{GameLayout.GameName}\" --scripts \"/home/User/Temp/scripts\"");
     }
 
     // "menu,ch1,chapter5" -> 0, 1, 5. Unknown names are reported and skipped.
@@ -808,33 +807,6 @@ internal class Program
     #endregion
 
     #region Patching
-    // The scripts reach the members of ScriptGlobals only through reflection, which the trimmer can't see.
-    // Touching every member once, in plain code, keeps them in the published build.
-    private static void KeepScriptApiReachable(ScriptGlobals globals)
-    {
-        _ = globals.Data;
-        _ = globals.FilePath;
-        _ = globals.ScriptPath;
-        _ = globals.ExePath;
-        _ = globals.PreChosenDirectory;
-        _ = globals.Project;
-        globals.ScriptMessage(null, true);
-        globals.ScriptWarning(null, true);
-        globals.ScriptError(null, true);
-        globals.MainThreadAction(() => { });
-        globals.SetProgressBar(null, null, -1, -1);
-        globals.UpdateProgressValue(-1);
-        globals.IncrementProgress();
-        globals.GetProgress();
-        globals.ShowMessage(null, true);
-        globals.ShowWarning(null, true);
-        globals.EnsureDataLoaded();
-        globals.ScriptQuestion(null);
-        globals.PromptChooseDirectory();
-        _ = new ScriptGlobals.ScriptException("abc");
-    }
-
-    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ScriptGlobals))]
     private static async Task ApplyChapterPatch(string dataWinPath, string scriptsPath, string chapter, string outputFile = null)
     {
         UndertaleData data = null;
@@ -883,12 +855,6 @@ internal class Program
                     ExePath = Path.Join(ProgramTmpPath, chapter, scriptName),
                     PreChosenDirectory = Path.Join(scriptsPath, chapter, scriptName + "_import")
                 };
-
-                if (!_scriptApiPinned)
-                {
-                    KeepScriptApiReachable(scriptGlobals);
-                    _scriptApiPinned = true;
-                }
 
                 SourceFileResolver srcResolver = new(searchPaths: ImmutableArray<string>.Empty,
                                                      baseDirectory: Path.GetDirectoryName(Path.GetFullPath(scriptPath)));
@@ -956,25 +922,20 @@ public class ScriptGlobals
     public string PreChosenDirectory { get; set; }          // pre-set a directory in case the script asks for one
     public string PromptChooseDirectory() => string.IsNullOrWhiteSpace(PreChosenDirectory) ? null : PreChosenDirectory;
 
-    public void ScriptMessage(string message, bool dummy = false)
+    public void ScriptMessage(string message)
     {
-        if (!dummy)
-            Program.WriteLine(message);
+        Program.WriteLine(message);
     }
-    public void ScriptWarning(string message, bool dummy = false)
+    public void ScriptWarning(string message)
     {
-        if (!dummy)
-            Program.WriteLine($"[{LocalizedText.Warning1}] {message}");
+        Program.WriteLine($"[{LocalizedText.Warning1}] {message}");
     }
-    public void ScriptError(string message, bool dummy = false)
+    public void ScriptError(string message)
     {
-        if (!dummy)
-        {
-            var text = $"[{LocalizedText.Error1}] {message}";
-            Program.WriteLine(text, onlyToFile: true);
+        var text = $"[{LocalizedText.Error1}] {message}";
+        Program.WriteLine(text, onlyToFile: true);
 
-            Console.Error.WriteLine(text);
-        }
+        Console.Error.WriteLine(text);
     }
 
     public void SetProgressBar(string message, string status, double currentValue, double maxValue) { }
@@ -985,21 +946,15 @@ public class ScriptGlobals
     // A message box only makes sense when somebody is looking at this console. When the output is
     // redirected (the installer runs the patcher that way) nobody would see it, and the patch would
     // wait for a click forever, so the text goes to the log instead.
-    public void ShowMessage(string message, bool dummy = false)
+    public void ShowMessage(string message)
     {
-        if (dummy)
-            return;
-
         if (Program.UseNativeDialogs && OperatingSystem.IsWindows())
             Win32API.ShowMessage(message);
         else
             Program.WriteLine($"{LocalizedText.ScriptMessage1} {message}");
     }
-    public void ShowWarning(string message, bool dummy = false)
+    public void ShowWarning(string message)
     {
-        if (dummy)
-            return;
-
         if (Program.UseNativeDialogs && OperatingSystem.IsWindows())
             Win32API.ShowWarning(message);
         else

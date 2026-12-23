@@ -184,7 +184,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 
 	private void UpdatePlatformControls()
 	{
-		var forced = _ctx.State.Platform.ForceBorders;
+		var forced = _ctx.State.Platform.Kind.AddBorders;
 		_bordersRow.Box.IsChecked = forced ?? _ctx.State.UseBorders;
 		SetLocked(_bordersRow, forced.HasValue);
 	}

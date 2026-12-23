@@ -8,9 +8,6 @@ public sealed record PlatformInfo(
 	GamePlatform Source,                // what a valid game folder looks like
 	IReadOnlyList<string> OverrideUrls  // .7z files merged into the scripts folder
 ) {
-	public string CliFlag => Kind.CliFlag;
-	public bool? ForceBorders => Kind.AddBorders;
-
 	// Android builds need apktool.jar (and Java) next to the patcher.
 	public bool NeedsApktool => Kind == GamePlatform.Droid;
 }

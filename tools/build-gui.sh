@@ -4,7 +4,6 @@ cd "$(dirname "$0")/.."     # always work from the repo root
 [[ -f tools/PackPatcher.cs ]] || { echo "tools/PackPatcher.cs not found" >&2; exit 1; }
 
 rid="${1:?usage: tools/build-gui.sh <rid>   e.g. linux-x64}"
-version="${VERSION:-0.0.0-dev}"
 out="artifacts/$rid"
 
 # MSBuild needs absolute paths with the platform's own style (Git Bash on Windows prints /d/a/...).
@@ -28,7 +27,7 @@ fi
 dotnet run tools/PackPatcher.cs -- "$out/patcher/$exe" "$out/patcher.br"
 
 # 3. The GUI, with the patcher embedded
-args=(-c Release -r "$rid" --self-contained -p:Version="$version" -p:PatcherPackage="$root/$out/patcher.br"
+args=(-c Release -r "$rid" --self-contained -p:PatcherPackage="$root/$out/patcher.br"
       -p:PublishTrimmed=true -p:DebuggerSupport=false -p:EventSourceSupport=false
       -p:MetadataUpdaterSupport=false)
 

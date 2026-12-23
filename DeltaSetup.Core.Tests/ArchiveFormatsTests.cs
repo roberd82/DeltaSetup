@@ -13,8 +13,10 @@ public class ArchiveFormatsTests : IDisposable {
 
     [Fact]
     public void Priority_Is7z_ThenZip_ThenAlphabetical() {
-        Assert.Equal([".7z", ".zip", ".rar", ".tar", ".tar.bz2", ".tar.gz", ".tar.xz", ".tbz2", ".tgz", ".txz"],
-            ArchiveFormats.Extensions);
+        var others = ArchiveFormats.Extensions.Skip(2).ToList();
+
+        Assert.Equal([".7z", ".zip"], ArchiveFormats.Extensions.Take(2));
+        Assert.Equal(others.Order(StringComparer.Ordinal), others);
     }
 
     [Fact]

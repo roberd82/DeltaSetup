@@ -2,11 +2,20 @@ namespace DeltaSetup.Core;
 
 public static class ArchiveFormats {
 	// Must stay above Extensions: static fields initialize in textual order.
-	private static readonly string[] TarExtensions = [".tar", ".tar.bz2", ".tar.gz", ".tar.xz", ".tbz2", ".tgz", ".txz"];
+	// Every tar compression SharpCompress can read, with the usual short names.
+	private static readonly string[] TarExtensions = [
+		".tar",
+		".tar.bz2", ".tb2", ".tbz", ".tbz2", ".tz2",
+		".tar.gz", ".taz", ".tgz",
+		".tar.lz",
+		".tar.xz", ".txz",
+		".tar.Z", ".tZ", ".taZ",
+		".tar.zst", ".tar.zstd", ".tzst", ".tzstd"
+	];
 
 	// Everything the installer can read, in priority order: 7z, then zip, then the rest alphabetically.
 	public static IReadOnlyList<string> Extensions { get; } =
-		[".7z", ".zip", .. TarExtensions.Append(".rar").Order(StringComparer.Ordinal)];
+		[".7z", ".zip", .. TarExtensions.Concat([".rar", ".zipx"]).Order(StringComparer.Ordinal)];
 
 	// "x.tar.gz" -> ".tar.gz"; null if the name isn't a supported archive.
 	public static string? GetExtension(string fileName) {

@@ -24,10 +24,10 @@
   <PropertyGroup>
     <Version>1.8.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Product>Deltranslate Installer</Product>
+    <Product>DeltaSetup Patcher</Product>
     <AssemblyTitle>DeltaPatcherCLI</AssemblyTitle>
     <CompanyName>LazyDesman</CompanyName>
-    <Copyright>Copyright 2027</Copyright>
+    <Copyright>2027</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,11 +38,12 @@
     <ProjectReference Include="..\UndertaleModTool\Underanalyzer\Underanalyzer\Underanalyzer.csproj" />
     <ProjectReference Include="..\UndertaleModTool\UndertaleModLib\UndertaleModLib.csproj" />
     <ProjectReference Include="..\..\DeltaSetup.Shared\DeltaSetup.Shared.csproj" />
-
-    <TrimmerRootAssembly Include="DeltaPatcherCLI" />
+    
     <TrimmerRootAssembly Include="Underanalyzer" />
     <TrimmerRootAssembly Include="UndertaleModLib" />
     <TrimmerRootAssembly Include="Magick.NET-Q8-AnyCPU" />
+    <!-- Keeps ScriptGlobals whole: scripts use it, and the trimmer can't see that. -->
+    <TrimmerRootAssembly Include="DeltaPatcherCLI" />
   </ItemGroup>
 
   <ItemGroup>

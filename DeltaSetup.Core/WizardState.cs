@@ -26,7 +26,7 @@ public sealed class WizardState {
 	// The parts to patch. Only meaningful once PresentParts has been detected.
 	public IReadOnlyList<int> SelectedParts => [.. PresentParts.Where(part => !DeselectedParts.Contains(part))];
 
-	public bool NeedsBorders => Platform.ForceBorders ?? UseBorders;
+	public bool NeedsBorders => Platform.Kind.AddBorders ?? UseBorders;
 
 	private string? _selectionPath;
 

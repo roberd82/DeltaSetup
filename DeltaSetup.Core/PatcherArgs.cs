@@ -25,9 +25,9 @@ public static class PatcherArgs
 			args.Add(logPath);
 		}
 
-		if (state.Platform.CliFlag.Length > 0)
+		if (state.Platform.Kind.CliFlag.Length > 0)
 		{
-			args.Add(state.Platform.CliFlag);
+			args.Add(state.Platform.Kind.CliFlag);
 		}
 
 		foreach (var dir in overrideDirs)

@@ -1,4 +1,6 @@
-﻿namespace DeltaPatcherCLI {
+﻿using DeltaSetup.Shared;
+
+namespace DeltaPatcherCLI {
     internal static class LocalizedText {
         public const string CriticalError1 	    = "CRITICAL ERROR:";
         public const string ErrorLog1 	        = "Error details and installer log are saved to the file:";
@@ -6,7 +8,7 @@
         public const string ErrorLog3 	        = "(press any key to terminate the program)";
         public const string InnerException1 	= "Inner exception:";
         public const string PatchSuccess1 	    = "The patch has been applied successfully!";
-        public const string PatchSuccess2 	    = "Now you can launch the translated game";
+        public const string PatchSuccess2 	    = "Now you can launch the pathced game";
         public const string PathError1 	        = "The patch could not be applied due to path errors.";
         public const string ReadonlyWarningFile = "Warning - unable to check for (or remove) the \"Read-only\" attribute on the file";
         public const string ScriptError1 	    = "Script error:";
@@ -16,12 +18,12 @@
         public const string ValidatePath1 	    = "Checking paths...";
         public const string Version1 	        = "Version {0}";
         public const string DevelopedBy1 	    = "Developed by LazyDesman";
-        public const string Welcome1 	        = "DELTARUNE Translation Patcher CLI";
+        public const string Welcome1 	        = "DeltaPatcher CLI";
         public const string ValidatePath2 	    = "- Game folder:";
         public const string ValidatePath3 	    = "- Scripts folder:";
         public const string ValidatePath4 	    = "ERROR: Game folder not found";
         public const string ValidatePath5 	    = "ERROR: Script folder not found";
-        public const string ValidatePath6 	    = "ERROR: DELTARUNE.exe not found";
+        public const string ValidatePath6 	    = "ERROR: The .exe file was not found";
         public const string ValidatePath7 	    = "All paths are correct";
         public const string ValidatePath8 	    = "Error checking paths:";
         public const string ApplyPatch1 	    = "PATCHING:";

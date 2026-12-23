@@ -9,12 +9,22 @@ namespace DeltaSetup.Gui;
 // All user-visible text lives here, so translators edit one file.
 public static class Strings
 {
+    #region global text
     public const string AppName = "SURVEY_PROGRAM";
     public const string BackButton = "< Back";
     public const string NextButton = "Next >";
     public const string CancelButton = "Cancel";
     public const string InstallButton = "Install";
     public const string FinishButton = "Finish";
+    public const string Yes = "Yes";
+    public const string No = "No";
+    public const string Ok = "OK";
+    public const string ExitQuestion =
+        "The installation is not complete. If you exit, the patch will not be installed.\n\n" +
+        "You can complete the installation by running the setup program later.\n\n" +
+        "Do you want to exit the setup program?";
+    public const string WaitForPatch = "The patch is being applied. Please wait until it has finished.";
+    #endregion
     
     #region WelcomePage
     public const string WelcomeTitle = "License Agreement";
@@ -41,7 +51,7 @@ public static class Strings
     public const string ComponentBordersDescription = "Adds the console-exclusive borders to the game. Only optional on PC.";
     
     public const string AdvancedButton = "Advanced";
-    public const string AdvancedTitle = "Select Files to Patch";
+    public const string AdvancedTitle = "Advanced Options";
     public const string AdvancedIntro = "Only install the selected patches:";
     public const string AdvancedBackups = "Back up original files";
     public static string ChapterName(int number) => "Chapter " + number;
@@ -49,7 +59,7 @@ public static class Strings
     
     // Help dialog about offline installation
     public const string OfflineHelpLabel = "Offline help";
-    public const string OfflineHelpTitle = "Offline installation";
+    public const string OfflineHelpTitle = "Offline Installation";
     public const string OfflineHelpIntro =
         "You can download the files without unpacking them and put them in the folder below. " +
         "The installer will ask whether to use each one, and downloads whatever is missing.";
@@ -64,22 +74,8 @@ public static class Strings
     public const string OfflineHelpApktoolUrl = "https://github.com/iBotPeaches/Apktool/releases/latest";
     public const string CopyLinkAddress = "Copy link address";
     public const string CopyText = "Copy text";
-    #endregion
     
     public const string JavaMissing = "Java was not found in PATH, but installing for Android needs it. Install Java and restart the installer.";
-    
-    #region GamePathPage
-    public const string GamePathTitle = "Choose Location";
-    public const string GamePathSubtitle = "Choose the folder in which the game is installed.";
-    public const string TypicalPathPrefix = "Usually it looks like this: ";
-    public const string GameFolderHeader = "Game Folder";
-    public const string OutputDefaultDescription = "If the Destination Folder is left empty, the Game Folder will be used.";
-    public const string OutputFolderHeader = "Destination Folder";
-    public const string Browse = "Browse...";
-    public const string GameNotFound = "DELTARUNE was not found in the default folders. Please specify the path manually.";
-    public const string GameFolderInvalid = "The games's required files were not found in the specified folder!";
-    public const string PathNotAbsolute = "Please enter a full path, not a relative one.";
-    #endregion
     
     public static string PlatformName(GamePlatform platform)
     {
@@ -92,10 +88,23 @@ public static class Strings
             _ => platform.ToString()
         };
     }
+    #endregion
+    
+    #region GamePathPage
+    public const string GamePathTitle = "Choose Location";
+    public const string GamePathSubtitle = "Choose the folder in which the game is installed.";
+    public const string TypicalPathPrefix = "Usually it looks like this: ";
+    public const string GameFolderHeader = "Game Folder";
+    public const string OutputDefaultDescription = "If the Destination Folder is left empty, the Game Folder will be used.";
+    public const string OutputFolderHeader = "Destination Folder";
+    public const string Browse = "Browse...";
+    public const string GameNotFound = "The game was not found in the default folders. Please specify the path manually.";
+    public const string GameFolderInvalid = "The games's required files were not found in the specified folder!";
+    public const string PathNotAbsolute = "Please enter a full path, not a relative one.";
 
     public static string GamePathInstructions(GamePlatform platform) {
         if (platform == GamePlatform.Mac) {
-            return "Select the folder containing DELTARUNE.app.";
+            return $"Select the folder containing {GameLayout.GameName.ToUpperInvariant()}.app.";
         }
         
         var suffix = platform.Suffix.TrimStart('_');
@@ -104,13 +113,15 @@ public static class Strings
 
     public static string TypicalGamePath =>
         OperatingSystem.IsWindows()
-            ? @"C:\Program Files (x86)\Steam\steamapps\common\DELTARUNE"
+            ? @"C:\Program Files (x86)\Steam\steamapps\common\" + GameLayout.GameName
             : OperatingSystem.IsMacOS()
-                ? "~/Library/Application Support/Steam/steamapps/common/DELTARUNE"
+                ? "~/Library/Application Support/Steam/steamapps/common/" + GameLayout.GameName
                 : OperatingSystem.IsLinux()
-                    ? "~/.local/share/Steam/steamapps/common/DELTARUNE"
+                    ? "~/.local/share/Steam/steamapps/common/" + GameLayout.GameName
                     : throw new PlatformNotSupportedException();
+    #endregion
     
+    #region backups
     public const string RestoringBackups = "Restoring the original files...";
     public const string RestoreFailed = "Failed to restore the backed-up files: ";
 
@@ -124,18 +135,9 @@ public static class Strings
         return "Backups from a previous installation were found:\n\n" + list +
                "\n\nRestore these original files before installing?\n" + ifNo;
     }
+    #endregion
     
-    // Shell
-    public const string Yes = "Yes";
-    public const string No = "No";
-    public const string Ok = "OK";
-    public const string ExitQuestion =
-        "The installation is not complete. If you exit, the translation will not be installed.\n\n" +
-        "You can complete the installation by running the setup program later.\n\n" +
-        "Do you want to exit the setup program?";
-    public const string WaitForPatch = "The patch is being applied. Please wait until it has finished.";
-
-    // Progress page
+    #region ProgressPage
     public const string ProgressTitle = "Performing the installation";
     public const string ProgressSubtitle = "Please wait...";
     public const string InstallFailedTitle = "Installation failed";
@@ -175,8 +177,9 @@ public static class Strings
             ? "Override file(s) found next to installer. Use them instead of downloading?"
             : $"{fileName} file found next to installer. Use it instead of downloading it?";
     }
+    #endregion
 
-    // Failures
+    #region error messages
     public const string DownloadFailed = "An error occurred while downloading files: ";
     public const string InstallError = "An error occurred during installation: ";
     public const string FilesLocked =
@@ -214,6 +217,7 @@ public static class Strings
             _ => InstallError + result.Detail
         };
     }
+    #endregion
 
     #region FinishPage
     public const string FinishedHeading = $"Completing the\n{AppName} Setup Wizard";
