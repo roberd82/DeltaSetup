@@ -183,6 +183,13 @@ public static class Strings
         "Unable to unpack the files - they cannot be accessed, possibly because they are being used by another process.";
     public const string ReadOnlyHint =
         "If the game folder has the \"Read-only\" attribute, then remove it (don't forget to \"Apply\") and try again.";
+    public const string SearchingForGame = "Looking for the game...";
+    public const string Translocated =
+        "macOS is running the installer from a temporary location, so files next to it can't be seen. " +
+        "Move the app to another folder with Finder and open it again.";
+    public static string InstallerLogSaved(string path) => $"Details were saved to \"{path}\".";
+    public static string UnexpectedError(string message, string? logPath) =>
+        "Something went wrong: " + message + (logPath == null ? "" : "\n\n" + InstallerLogSaved(logPath));
     public const string PatcherStartFailed = "Failed to start patcher.";
     public const string PatchFailed = "Error applying patch: ";
     public const string PatchFailedLog = "The installer log is saved to the file";

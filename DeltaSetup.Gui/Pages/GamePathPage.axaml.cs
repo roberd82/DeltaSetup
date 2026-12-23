@@ -12,12 +12,16 @@ namespace DeltaSetup.Gui.Pages;
 public partial class GamePathPage : UserControl, IWizardPage
 {
     private readonly WizardContext _ctx;
+    // Checking a folder reads the disk, so the answer is kept until the path or platform changes.
+    private bool _gameValid;
+    private bool _searching;
+    private int _searchId;
 
     public string Title => Strings.GamePathTitle;
     public string Subtitle => Strings.GamePathSubtitle;
     public string NextText => Strings.InstallButton;
     
-    public string? ExtraButtonText => IsGamePathValid() ? Strings.AdvancedButton : null;
+    public string? ExtraButtonText => _gameValid ? Strings.AdvancedButton : null;
 
     public async Task OnExtraButtonAsync()
     {
@@ -31,14 +35,14 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     // Only valid paths are detected, so typing through a broken path doesn't wipe the selection.
     
-    private bool IsGamePathValid() {
-        return GameValidator.IsValidGameFolder(_ctx.State.Platform, _ctx.State.GamePath);
+    private void Validate() {
+        _gameValid = GameValidator.IsValidGameFolder(_ctx.State.Platform, _ctx.State.GamePath);
     }
 
     public bool NextEnabled {
         get {
             var state = _ctx.State;
-            return IsGamePathValid()
+            return _gameValid
                    && (!state.Platform.NeedsOutputPath || Path.IsPathFullyQualified(state.OutputPath) || state.OutputPath == "");
         }
     }
@@ -69,19 +73,16 @@ public partial class GamePathPage : UserControl, IWizardPage
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
         OutputDefaultDescription.IsVisible = OutputGroup.IsVisible;
 
-        if (!IsGamePathValid())
-        {
-            var found = GameLocator.Find(state.Platform);
-
-            if (found != null)
-            {
-                state.GamePath = found;
-            }
-        }
-
+        Validate();
         GamePathBox.Text = state.GamePath;
         OutputPathBox.Text = state.OutputPath;
         UpdateStatus();
+
+        if (!_gameValid)
+        {
+            _ = Errors.RunAsync(FindGameAsync);
+        }
+
         // Deferred: the page may not be attached to the window yet when OnShown runs.
         Dispatcher.UIThread.Post(() =>
         {
@@ -90,13 +91,52 @@ public partial class GamePathPage : UserControl, IWizardPage
         });
     }
 
+    // Looking through drives can take seconds, so it happens off the UI thread.
+    private async Task FindGameAsync()
+    {
+        var id = ++_searchId;
+        var platform = _ctx.State.Platform;
+        var before = _ctx.State.GamePath;
+        string? found;
+
+        _searching = true;
+        UpdateStatus();
+
+        try
+        {
+            found = await Task.Run(() => GameLocator.Find(platform));
+        }
+        finally
+        {
+            if (id == _searchId)
+            {
+                _searching = false;
+            }
+        }
+
+        if (id != _searchId)
+        {
+            return;   // a newer search has taken over
+        }
+
+        // Never overwrite something typed or picked while the search was running.
+        if (found != null && _ctx.State.Platform == platform && _ctx.State.GamePath == before)
+        {
+            GamePathBox.Text = found;
+        }
+        else
+        {
+            UpdateStatus();
+        }
+    }
+
     private void UpdateStatus() {
         var state = _ctx.State;
 
-        if (IsGamePathValid()) {
+        if (_gameValid) {
             StatusText.Text = "";
         } else if (string.IsNullOrWhiteSpace(state.GamePath)) {
-            StatusText.Text = Strings.GameNotFound;
+            StatusText.Text = _searching ? Strings.SearchingForGame : Strings.GameNotFound;
         } else if (!Path.IsPathFullyQualified(state.GamePath)) {
             StatusText.Text = Strings.PathNotAbsolute;
         } else {
@@ -112,7 +152,9 @@ public partial class GamePathPage : UserControl, IWizardPage
     private void OnGamePathChanged(object? sender, TextChangedEventArgs e)
     {
         _ctx.State.GamePath = (GamePathBox.Text ?? "").Trim();
-        if (IsGamePathValid())
+        Validate();
+
+        if (_gameValid)
         {
             _ctx.State.SetValidGamePath(_ctx.State.GamePath);
         }
@@ -129,21 +171,21 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private async void OnBrowseGame(object? sender, RoutedEventArgs e)
     {
-        var path = await PickFolderAsync(Strings.GamePathTitle);
-
-        if (path != null)
-        {
-            GamePathBox.Text = path;
-        }
+        await Errors.RunAsync(() => BrowseAsync(Strings.GamePathTitle, GamePathBox));
     }
 
     private async void OnBrowseOutput(object? sender, RoutedEventArgs e)
     {
-        var path = await PickFolderAsync(Strings.OutputFolderHeader);
+        await Errors.RunAsync(() => BrowseAsync(Strings.OutputFolderHeader, OutputPathBox));
+    }
+
+    private async Task BrowseAsync(string title, TextBox box)
+    {
+        var path = await PickFolderAsync(title);
 
         if (path != null)
         {
-            OutputPathBox.Text = path;
+            box.Text = path;
         }
     }
 

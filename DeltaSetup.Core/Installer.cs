@@ -11,7 +11,6 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
                                               IProgress<string>? output, CancellationToken ct) {
         ct.ThrowIfCancellationRequested();
 
-        var startedUtc = DateTime.UtcNow.AddSeconds(-5);    // clocks and file timestamps can differ a little
         await Task.Run(() => TempFolders.SweepStale(TempFolders.InstallerPrefix), ct);
         using var workspace = Workspace.Create();
 
@@ -105,7 +104,8 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             // 4. Patch
             ct.ThrowIfCancellationRequested();
             progress?.Report(new InstallProgress(InstallStep.Patching, InstallItem.None));
-            var args = PatcherArgs.Build(state, workspace.Scripts, overrideDirs);
+            var logPath = PatcherLog.NewPath();
+            var args = PatcherArgs.Build(state, workspace.Scripts, overrideDirs, logPath);
             PatcherResult result;
 
             try {
@@ -115,17 +115,30 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             }
 
             if (result.Succeeded) {
+                DeleteLog(logPath);
                 return InstallResult.Success;
             }
 
-            var log = PatcherLog.Find(state.GamePath, startedUtc);
+            var log = PatcherLog.Read(logPath);
             return new InstallResult(InstallFailure.PatcherExit, log?.FirstLine, result.ExitCode, log?.Path);
         } catch (DownloadException ex) {
             return InstallResult.Failed(InstallFailure.Download, Describe(ex));
+        } catch (ExtractException ex) when (ex.InnerException is UnauthorizedAccessException
+                                               or (IOException and not EndOfStreamException)) {
+            // The disk's fault, not the archive's: this gets the locked and read-only hint.
+            return InstallResult.Failed(InstallFailure.Files, Describe(ex));
         } catch (ExtractException ex) {
             return InstallResult.Failed(InstallFailure.Extract, Describe(ex));
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             return InstallResult.Failed(InstallFailure.Files, Describe(ex));
+        }
+    }
+
+    private static void DeleteLog(string path) {
+        try {
+            File.Delete(path);
+        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            // only a leftover in the temp folder
         }
     }
 

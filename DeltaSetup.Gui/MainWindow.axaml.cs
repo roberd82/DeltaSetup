@@ -85,7 +85,7 @@ public partial class MainWindow : Window {
     }
     
     private async void OnExtra(object? sender, RoutedEventArgs e) {
-        await CurrentPage.OnExtraButtonAsync();
+        await Errors.RunAsync(() => CurrentPage.OnExtraButtonAsync());
     }
 
     private void OnBack(object? sender, RoutedEventArgs e) {
@@ -105,6 +105,10 @@ public partial class MainWindow : Window {
     }
 
     private async void OnCancel(object? sender, RoutedEventArgs e) {
+        await Errors.RunAsync(CloseIfConfirmedAsync);
+    }
+
+    private async Task CloseIfConfirmedAsync() {
         if (await ConfirmExitAsync()) {
             _closeConfirmed = true;
             Close();
@@ -120,11 +124,7 @@ public partial class MainWindow : Window {
         }
 
         e.Cancel = true;
-
-        if (await ConfirmExitAsync()) {
-            _closeConfirmed = true;
-            Close();
-        }
+        await Errors.RunAsync(CloseIfConfirmedAsync);
     }
 
     // Asks before leaving, and stops a running install first. True means the window may close.

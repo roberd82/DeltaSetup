@@ -77,7 +77,11 @@ public sealed class InstallerTests : IDisposable {
             var lines = new List<string> { "@echo off", "echo patching %*" };
 
             if (logLine != null) {
-                lines.Add($"echo {logLine}> \"{_game}\\deltapatcher-log.txt\"");
+                lines.AddRange([
+                    ":next", "if \"%~1\"==\"\" goto done",
+                    $"if \"%~1\"==\"--log\" echo {logLine}> \"%~2\"",
+                    "shift", "goto next", ":done"
+                ]);
             }
 
             lines.Add($"exit /b {exitCode}");
@@ -93,7 +97,8 @@ public sealed class InstallerTests : IDisposable {
         };
 
         if (logLine != null) {
-            content.Add($"printf '%s\\n\\nmore details' '{logLine}' > '{_game}/deltapatcher-log.txt'");
+            content.Add("while [ $# -gt 0 ]; do [ \"$1\" = --log ] && log=$2; shift; done");
+            content.Add($"printf '%s\\n\\nmore details' '{logLine}' > \"$log\"");
         }
 
         content.Add($"exit {exitCode}");
@@ -190,7 +195,8 @@ public sealed class InstallerTests : IDisposable {
         Assert.Equal(InstallFailure.PatcherExit, result.Failure);
         Assert.Equal(2, result.ExitCode);
         Assert.Equal("boom", result.Detail);
-        Assert.Equal(Path.Combine(_game, PatcherLog.FileName), result.LogPath);
+        Assert.Contains("DeltaSetup-patcher-", result.LogPath);
+        File.Delete(result.LogPath!);
     }
 
     [Fact]

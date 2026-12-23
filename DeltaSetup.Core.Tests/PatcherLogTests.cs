@@ -1,59 +1,32 @@
 namespace DeltaSetup.Core.Tests;
 
 public class PatcherLogTests : IDisposable {
-	private readonly string _tmp = Path.Combine(Path.GetTempPath(), "deltasetup-" + Guid.NewGuid().ToString("N"));
+	private readonly string _tmp = Directory.CreateTempSubdirectory("deltasetup-").FullName;
 
-	public PatcherLogTests() {
-		Directory.CreateDirectory(_tmp);
-	}
+	public void Dispose() => Directory.Delete(_tmp, true);
 
-	public void Dispose() {
-		if (Directory.Exists(_tmp)) {
-			Directory.Delete(_tmp, true);
-		}
-	}
-
-	private static readonly DateTime LongAgo = DateTime.UtcNow.AddDays(-1);
-
-	[Fact]
-	public void ReturnsFirstLine_WithEitherLineEnding() {
-		File.WriteAllText(Path.Combine(_tmp, PatcherLog.FileName), "Something broke\r\n\r\nstack trace");
-
-		var info = PatcherLog.Find(_tmp, LongAgo);
-
-		Assert.NotNull(info);
-		Assert.Equal("Something broke", info.FirstLine);
+	private string Log(string content) {
+		var path = Path.Combine(_tmp, "log.txt");
+		File.WriteAllText(path, content);
+		return path;
 	}
 
 	[Fact]
-	public void TruncatesVeryLongFirstLines() {
-		File.WriteAllText(Path.Combine(_tmp, PatcherLog.FileName), new string('x', 2000));
+	public void ReadsTheFirstLine() {
+		var info = PatcherLog.Read(Log("Something broke\r\n\r\nstack trace"));
 
-		var info = PatcherLog.Find(_tmp, LongAgo);
-
-		Assert.Equal(513, info!.FirstLine!.Length);
+		Assert.Equal("Something broke", info?.FirstLine);
 	}
 
 	[Fact]
-	public void IgnoresLogsOlderThanTheRun() {
-		File.WriteAllText(Path.Combine(_tmp, PatcherLog.FileName), "old failure");
+	public void LongFirstLine_IsTruncated() {
+		var info = PatcherLog.Read(Log(new string('x', 2000)));
 
-		Assert.Null(PatcherLog.Find(_tmp, DateTime.UtcNow.AddMinutes(5)));
+		Assert.Equal(513, info?.FirstLine?.Length);
 	}
 
 	[Fact]
-	public void FindsTheLogInsideAMacAppBundle() {
-		var resources = Path.Combine(_tmp, "DELTARUNE.app", "Contents", "Resources");
-		Directory.CreateDirectory(resources);
-		File.WriteAllText(Path.Combine(resources, PatcherLog.FileName), "mac failure");
-
-		var info = PatcherLog.Find(_tmp, LongAgo);
-
-		Assert.Equal("mac failure", info!.FirstLine);
-	}
-
-	[Fact]
-	public void ReturnsNullWhenThereIsNoLog() {
-		Assert.Null(PatcherLog.Find(_tmp, LongAgo));
+	public void MissingLog_GivesNull() {
+		Assert.Null(PatcherLog.Read(Path.Combine(_tmp, "none.txt")));
 	}
 }

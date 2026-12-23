@@ -13,6 +13,10 @@ public partial class ProgressPage : UserControl, IWizardPage {
 
     private readonly WizardContext _ctx;
     private readonly StringBuilder _log = new();
+    // Redrawing the log costs more the longer it gets, so it happens a few times a second at most.
+    private readonly DispatcherTimer _logTimer = new(DispatcherPriority.Normal) {
+        Interval = TimeSpan.FromMilliseconds(100)
+    };
     private CancellationTokenSource? _cts;
     private Task _runTask = Task.CompletedTask;
     private RunState _runState = RunState.Idle;
@@ -24,6 +28,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
     public ProgressPage(WizardContext ctx) {
         _ctx = ctx;
         InitializeComponent();
+        _logTimer.Tick += (_, _) => ShowLog();
     }
 
     public string Title => _runState == RunState.Failed ? Strings.InstallFailedTitle : Strings.ProgressTitle;
@@ -43,11 +48,12 @@ public partial class ProgressPage : UserControl, IWizardPage {
 
     public void OnShown() {
         if (_runState != RunState.Running) {
-            _runTask = RunAsync();
+            _runTask = Errors.RunAsync(RunAsync);
         }
     }
 
     private async Task RunAsync() {
+        _logTimer.Stop();
         _log.Clear();
         LogText.Text = "";
         ErrorText.Text = "";
@@ -60,6 +66,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
 
         _cts = new CancellationTokenSource();
         string? error;
+        Exception? exception = null;
 
         try {
             var owner = (Window)TopLevel.GetTopLevel(this)!;
@@ -72,12 +79,17 @@ public partial class ProgressPage : UserControl, IWizardPage {
                 _cts.Token);
 
             error = result.Succeeded ? null : Strings.DescribeFailure(result);
+
+            if (result.Failure == InstallFailure.ApktoolMissing && InstallEnvironment.IsTranslocated) {
+                error += "\n\n" + Strings.Translocated;
+            }
         } catch (OperationCanceledException) {
             _runState = RunState.Idle;      // cancelled by the user; the window is closing
             _ctx.NotifyButtonsChanged();
             return;
         } catch (Exception ex) {
             error = Strings.InstallError + ex.Message;
+            exception = ex;
         }
 
         if (error == null) {
@@ -87,6 +99,12 @@ public partial class ProgressPage : UserControl, IWizardPage {
         }
 
         _runState = RunState.Failed;
+        ShowLog();
+
+        if (Errors.Log($"{error}\n{exception}\n{_log}")) {
+            error += "\n\n" + Strings.InstallerLogSaved(Errors.LogPath);
+        }
+
         StatusText.Text = "";
         Bar.IsIndeterminate = false;
         Bar.Value = 0;
@@ -113,6 +131,14 @@ public partial class ProgressPage : UserControl, IWizardPage {
 
     private void AppendLog(string line) {
         _log.AppendLine(line);
+
+        if (!_logTimer.IsEnabled) {
+            _logTimer.Start();
+        }
+    }
+
+    private void ShowLog() {
+        _logTimer.Stop();
         LogText.Text = _log.ToString();
         Dispatcher.UIThread.Post(() => LogScroll.ScrollToEnd(), DispatcherPriority.Background);
     }

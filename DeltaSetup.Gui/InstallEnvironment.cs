@@ -22,6 +22,12 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 		return EmbeddedPatcher.PrepareAsync(workspace, ct);
 	}
 
+	// macOS runs a freshly downloaded app from a random read-only copy of itself,
+	// where the files lying next to the real one can't be seen.
+	internal static bool IsTranslocated =>
+		OperatingSystem.IsMacOS()
+		&& Environment.ProcessPath?.Contains("/AppTranslocation/", StringComparison.Ordinal) == true;
+
 	internal static string FindOfflineFolder() {
 		var exe = Environment.ProcessPath;
 

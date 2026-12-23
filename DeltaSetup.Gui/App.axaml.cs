@@ -13,6 +13,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        Errors.Attach();
         SystemAccent.Attach(this);
         
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

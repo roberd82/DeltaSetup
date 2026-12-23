@@ -80,14 +80,14 @@ public partial class OptionsPage : UserControl, IWizardPage
 	{
 		// So Space/Enter work immediately, without clicking the list first.
 		ComponentList.Focus();
-		_ = RefreshJavaAsync();
+		_ = Errors.RunAsync(RefreshJavaAsync);
 	}
 
 	private async void OnHelp(object? sender, RoutedEventArgs e)
 	{
 		if (TopLevel.GetTopLevel(this) is Window owner)
 		{
-			await OfflineHelpDialog.ShowAsync(owner);
+			await Errors.RunAsync(() => OfflineHelpDialog.ShowAsync(owner));
 		}
 	}
 
@@ -197,7 +197,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 		{
 			_ctx.State.Platform = Platforms.EnabledPlatforms[index];
 			UpdatePlatformControls();
-			_ = RefreshJavaAsync();
+			_ = Errors.RunAsync(RefreshJavaAsync);
 		}
 	}
 

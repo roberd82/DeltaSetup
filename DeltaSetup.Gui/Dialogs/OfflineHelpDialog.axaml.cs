@@ -18,7 +18,9 @@ public partial class OfflineHelpDialog : Window {
 
         Title = Strings.OfflineHelpTitle;
         IntroText.Text = Strings.OfflineHelpIntro;
-        FolderText.Text = InstallEnvironment.FindOfflineFolder();
+        FolderText.Text = InstallEnvironment.IsTranslocated
+            ? Strings.Translocated
+            : InstallEnvironment.FindOfflineFolder();
         OkButton.Content = Strings.Ok;
         LinkPreviewText.TextTrimming = TextTrimming.PathSegmentEllipsis;
 
@@ -86,11 +88,11 @@ public partial class OfflineHelpDialog : Window {
 
     private MenuItem CopyItem(string header, string value) {
         var item = new MenuItem { Header = header };
-        item.Click += async (_, _) => {
+        item.Click += async (_, _) => await Errors.RunAsync(async () => {
             if (Clipboard is { } clipboard) {
                 await clipboard.SetTextAsync(value);
             }
-        };
+        });
         return item;
     }
 

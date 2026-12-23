@@ -4,7 +4,8 @@ namespace DeltaSetup.Core;
 
 public static class PatcherArgs
 {
-	public static List<string> Build(WizardState state, string scriptsDir, IReadOnlyList<string> overrideDirs)
+	public static List<string> Build(WizardState state, string scriptsDir, IReadOnlyList<string> overrideDirs,
+									 string? logPath = null)
 	{
 		List<string> args = [
 			PatcherOptions.Game, state.GamePath,
@@ -16,6 +17,12 @@ public static class PatcherArgs
 		{
 			args.Add(PatcherOptions.Output);
 			args.Add(state.OutputPath);
+		}
+
+		if (logPath != null)
+		{
+			args.Add(PatcherOptions.Log);
+			args.Add(logPath);
 		}
 
 		if (state.Platform.CliFlag.Length > 0)

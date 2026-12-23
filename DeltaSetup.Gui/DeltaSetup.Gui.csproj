@@ -32,6 +32,12 @@
     <ProjectReference Include="..\DeltaSetup.Shared\DeltaSetup.Shared.csproj" />
   </ItemGroup>
 
+  <!-- A wrong path would otherwise build an installer without a patcher, and say nothing. -->
+  <Target Name="CheckPatcherPackage" BeforeTargets="PrepareForBuild"
+          Condition="'$(PatcherPackage)' != '' And !Exists('$(PatcherPackage)')">
+    <Error Text="PatcherPackage is set to '$(PatcherPackage)', but there is no such file." />
+  </Target>
+
   <!-- Set by tools/build-gui.sh: the Brotli-compressed patcher for the target platform. -->
   <ItemGroup Condition="'$(PatcherPackage)' != '' And Exists('$(PatcherPackage)')">
     <EmbeddedResource Include="$(PatcherPackage)" LogicalName="DeltaSetup.Patcher" />

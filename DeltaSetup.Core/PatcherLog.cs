@@ -1,27 +1,19 @@
 using System.Text;
-using DeltaSetup.Shared;
 
 namespace DeltaSetup.Core;
 
 public sealed record PatcherLogInfo(string Path, string? FirstLine);
 
 public static class PatcherLog {
-	public const string FileName = PatcherFiles.LogFileName;
 	private const int MaxLineLength = 512;
 
-	// Finds the log the patcher wrote for a failed run. The patcher writes it into the
-	// game folder after its own .app/assets fixes, so the resolved folder is checked first.
-	// Logs older than notBeforeUtc are ignored, so an old failure is never shown for a new one.
-	public static PatcherLogInfo? Find(string gamePath, DateTime notBeforeUtc) {
-		foreach (var folder in new[] { GameLayout.ResolveGameFolder(gamePath), gamePath }) {
-			var path = Path.Combine(folder, FileName);
+	// A new name for every run, outside the workspace so that the log outlives it.
+	public static string NewPath() =>
+		Path.Join(Path.GetTempPath(), $"DeltaSetup-patcher-{DateTime.Now:yyyyMMdd-HHmmss-fff}.txt");
 
-			if (File.Exists(path) && File.GetLastWriteTimeUtc(path) >= notBeforeUtc) {
-				return new PatcherLogInfo(path, ReadFirstLine(path));
-			}
-		}
-
-		return null;
+	// Null when the patcher wrote no log.
+	public static PatcherLogInfo? Read(string path) {
+		return File.Exists(path) ? new PatcherLogInfo(path, ReadFirstLine(path)) : null;
 	}
 
 	private static string? ReadFirstLine(string path) {
