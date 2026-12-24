@@ -76,6 +76,7 @@ public static class Strings
     public const string CopyText = "Copy text";
     
     public const string JavaMissing = "Java was not found in PATH, but installing for Android needs it. Install Java and restart the installer.";
+    public const string ApktoolNotFound = "apktool.jar was not found next to the installer. See Offline help below.";
     
     public static string PlatformName(GamePlatform platform)
     {

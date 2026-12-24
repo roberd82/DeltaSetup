@@ -17,11 +17,15 @@
                             Click="OnHelp" />
                 </StackPanel>
 
-                <StackPanel x:Name="PlatformPanel" Spacing="4">
-                    <TextBlock x:Name="PlatformLabel" TextWrapping="Wrap" />
-                    <ComboBox x:Name="PlatformCombo" HorizontalAlignment="Stretch" />
-                    <TextBlock x:Name="JavaMessage" TextWrapping="Wrap" IsVisible="False" Foreground="IndianRed" />
-                </StackPanel>
+                <!-- Scrolls in case both messages don't fit the narrow column -->
+                <ScrollViewer Margin="0,0,0,4">
+                    <StackPanel Spacing="4">
+                        <TextBlock x:Name="PlatformLabel" TextWrapping="Wrap" />
+                        <ComboBox x:Name="PlatformCombo" HorizontalAlignment="Stretch" />
+                        <TextBlock x:Name="JavaMessage" TextWrapping="Wrap" IsVisible="False" Foreground="IndianRed" />
+                        <TextBlock x:Name="ApktoolMessage" TextWrapping="Wrap" IsVisible="False" Foreground="IndianRed" />
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
 
             <!-- Column 2: component list -->

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -33,9 +34,11 @@ public partial class OptionsPage : UserControl, IWizardPage
 	
 	private bool? _javaAvailable;   // null = not needed, or still being checked
 	private int _javaCheckId;
+	private bool _apktoolFound;
+	private Window? _window;   // the one whose activation is being watched
 
-	// Android runs apktool through Java, so without it there is nothing to continue to.
-	public bool NextEnabled => !_ctx.State.Platform.NeedsApktool || _javaAvailable == true;
+	// Android needs Java and apktool.jar, so without both there is nothing to continue to.
+	public bool NextEnabled => !_ctx.State.Platform.NeedsApktool || (_javaAvailable == true && _apktoolFound);
 
 	// Parameterless constructor only so the Rider previewer can instantiate the page.
 	public OptionsPage() : this(new WizardContext())
@@ -80,6 +83,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 	{
 		// So Space/Enter work immediately, without clicking the list first.
 		ComponentList.Focus();
+		CheckApktool();
 		_ = Errors.RunAsync(RefreshJavaAsync);
 	}
 
@@ -112,7 +116,8 @@ public partial class OptionsPage : UserControl, IWizardPage
 		// With a single platform there is nothing to choose. The column stays for the help button.
 		if (Platforms.EnabledPlatforms.Count <= 1)
 		{
-			PlatformPanel.IsVisible = false;
+			PlatformLabel.IsVisible = false;
+			PlatformCombo.IsVisible = false;
 		}
 	}
 
@@ -197,6 +202,7 @@ public partial class OptionsPage : UserControl, IWizardPage
 		{
 			_ctx.State.Platform = Platforms.EnabledPlatforms[index];
 			UpdatePlatformControls();
+			CheckApktool();
 			_ = Errors.RunAsync(RefreshJavaAsync);
 		}
 	}
@@ -228,6 +234,45 @@ public partial class OptionsPage : UserControl, IWizardPage
 		}
 	}
 	
+	// Coming back to the window after putting the file in place is enough to notice it.
+	protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+	{
+		base.OnAttachedToVisualTree(e);
+
+		_window = TopLevel.GetTopLevel(this) as Window;
+
+		if (_window != null)
+		{
+			_window.Activated += OnWindowActivated;
+		}
+	}
+
+	protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+	{
+		if (_window != null)
+		{
+			_window.Activated -= OnWindowActivated;
+			_window = null;
+		}
+
+		base.OnDetachedFromVisualTree(e);
+	}
+
+	private void OnWindowActivated(object? sender, EventArgs e)
+	{
+		CheckApktool();
+	}
+
+	private void CheckApktool()
+	{
+		var path = Path.Combine(InstallEnvironment.FindOfflineFolder(), PatcherFiles.ApktoolFileName);
+
+		_apktoolFound = !_ctx.State.Platform.NeedsApktool || File.Exists(path);
+		ApktoolMessage.Text = InstallEnvironment.IsTranslocated ? Strings.Translocated : Strings.ApktoolNotFound;
+		ApktoolMessage.IsVisible = !_apktoolFound;
+		_ctx.NotifyButtonsChanged();
+	}
+
 	private async Task RefreshJavaAsync() {
 		var id = ++_javaCheckId;
 		_javaAvailable = null;

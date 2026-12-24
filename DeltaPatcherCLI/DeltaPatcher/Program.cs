@@ -1,34 +1,21 @@
-﻿using System.Collections.Immutable;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Reflection;
-using System.Runtime;
+﻿using System.Reflection;
 using System.Text;
-using System.Text.Json;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 using UndertaleModLib;
-using UndertaleModLib.Project;
 using UndertaleModLib.Scripting;
 using DeltaSetup.Shared;
 
 namespace DeltaPatcherCLI;
 
-internal class Program
+internal partial class Program
 {
-    private sealed record AndroidPackaging(string ApktoolPath, string OutputDir, string Yml, string Manifest);
-
-    private static readonly TimeSpan JavaCheckTimeout = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan ApktoolTimeout = TimeSpan.FromMinutes(20);
-    
     // One folder per run, so two patchers (or a leftover of a killed one) never trip over each other.
     public static readonly string ProgramTmpPath = TempFolders.NewPath(TempFolders.PatcherPrefix);
 
     // Message boxes only when a person is at this console; see ScriptGlobals.ShowMessage.
     internal static bool UseNativeDialogs => OperatingSystem.IsWindows() && !Console.IsOutputRedirected;
 
-    private static ScriptOptions _scriptOptions;
+    private static ScriptOptions _scriptOptions = ScriptOptions.Default;
     private static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
     private static readonly StringBuilder OutputTextBuilder = new();
     private static bool _writeOutputToFile = true;
@@ -38,7 +25,7 @@ internal class Program
     private static bool _makeBackups;
     private static bool _addBorders;
     private static volatile bool _committing;
-    private static List<int> _filesToPatch;           // 0 = menu, number = chapter number
+    private static List<int> _filesToPatch = [];      // 0 = menu, number = chapter number
 
     private static async Task<int> Main(string[] args)
     {
@@ -62,15 +49,11 @@ internal class Program
         // "DeltaPatcher" is the fixed folder old versions used
         TempFolders.SweepStale(TempFolders.PatcherPrefix, legacyName: "DeltaPatcher");
 
-        var gamePath = "";
+        string gamePath;
         var logDirectory = "";      // where the failure log goes unless --log says otherwise
-        var scriptsPath = "";
-        string outputPath = null;
-        string logPath = null;
-        var keepTemp = false;
+        var options = new Arguments();
         var quickEditDisabled = false;
         var succeeded = false;
-        List<string> overridePaths = null;
         List<PendingFile> pending = [];     // filled before the first byte is patched, so the catch block can clean up
 
         try
@@ -80,59 +63,12 @@ internal class Program
             WriteLine(LocalizedText.DevelopedBy1);
             WriteLine("-----------------------------------");
 
-            for (var i = 0; i < args.Length; i++)
-            {
-                switch (args[i])
-                {
-                    case PatcherOptions.Help:
-                        WriteUsage();
-                        return PatcherExitCodes.Success;
-                    case PatcherOptions.Game when i + 1 < args.Length:
-                        gamePath = GameLayout.ResolveGameFolder(args[++i]);
-                        break;
-                    case PatcherOptions.Scripts when i + 1 < args.Length:
-                        scriptsPath = args[++i];
-                        break;
-                    case PatcherOptions.Output or "--out" or "-o" when i + 1 < args.Length:
-                        outputPath = args[++i];
-                        break;
-                    case PatcherOptions.Log when i + 1 < args.Length:
-                        logPath = Path.GetFullPath(args[++i]);
-                        break;
-                    case PatcherOptions.KeepTemp:
-                        keepTemp = true;
-                        break;
-                    case PatcherOptions.MakeBackups:
-                        _makeBackups = true;
-                        break;
-                    case PatcherOptions.Override when i + 1 < args.Length:
-                        overridePaths ??= [];
-                        overridePaths.Add(args[++i]);
-                        break;
-                    case PatcherOptions.Files when i + 1 < args.Length:
-                        _filesToPatch = ParseParts(args[++i]);
-                        if (_filesToPatch.Count == 0)
-                        {
-                            WriteLine(LocalizedText.NoValidParts);
-                            return PatcherExitCodes.BadArguments;
-                        }
-                        break;
-                    case PatcherOptions.Borders:
-                        _addBorders = true;
-                        // needs to be next to scripts folder
-                        if (i + 1 < args.Length && Directory.Exists(args[i + 1]))
-                            FileUtil.CopyDirectory(args[++i], Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName));
-                        break;
-                    case var flag when GamePlatforms.Flags.TryGetValue(flag, out var platform):
-                        _targetPlatform = platform;
-                        break;
-                    default:
-                        WriteLine("\"" + args[i] + "\"" + LocalizedText.UnknowArgument);
-                        return PatcherExitCodes.BadArguments;
-                }
-            }
+            if (ParseArguments(args, options) is { } exitCode)
+                return exitCode;
 
-            outputPath ??= gamePath;
+            gamePath = options.GamePath;
+            var scriptsPath = options.ScriptsPath;
+            var outputPath = options.OutputPath ?? gamePath;
             logDirectory = gamePath;    // the game folder as the user gave it, not the temporary copy Android builds work on
 
             if (string.IsNullOrEmpty(gamePath) || string.IsNullOrEmpty(scriptsPath))
@@ -163,22 +99,22 @@ internal class Program
             ConsoleQuickEditSwitcher.SwitchQuickMode(false);
             quickEditDisabled = true;
 
-            if (_targetPlatform.AddBorders.HasValue)
-                _addBorders = _targetPlatform.AddBorders.Value;
+            _addBorders = _targetPlatform.AddBorders ?? _addBorders;
             
-            if (_addBorders && !Directory.Exists(Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName)))
+            if (_addBorders)
             {
-                if (Directory.Exists(Path.Join(scriptsPath, "..", PatcherFiles.BordersFolderName)))
-                    FileUtil.CopyDirectory(Path.Join(scriptsPath, "..", PatcherFiles.BordersFolderName), Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName));
-                else
+                // the scripts look for the borders next to their own folder, so that is where they go
+                var borders = options.BordersPath ?? Path.Join(scriptsPath, "..", PatcherFiles.BordersFolderName);
+                if (!Directory.Exists(borders))
                     throw new DirectoryNotFoundException(LocalizedText.BordersError1);
+
+                FileUtil.CopyDirectory(borders, Path.Join(ProgramTmpPath, PatcherFiles.BordersFolderName));
             }
             
             FileUtil.CopyDirectory(scriptsPath, Path.Join(ProgramTmpPath, "scripts"));
             scriptsPath = Path.Join(ProgramTmpPath, "scripts");
             
-            if (overridePaths is not null)
-                ApplyOverrides(overridePaths, scriptsPath);
+            ApplyOverrides(options.OverridePaths, scriptsPath);
 
             // preparations
             switch (_targetPlatform)
@@ -201,12 +137,13 @@ internal class Program
                 GameFiles.RecoverInterruptedRuns(gamePath,
                     target => WriteLine($"{LocalizedText.RecoveredFile} {target}"));
 
-            _filesToPatch ??= [.. GameLayout.FindParts(gamePath, SourcePlatform)];
+            if (_filesToPatch.Count == 0)     // no --files: everything that is there
+                _filesToPatch = [.. GameLayout.FindParts(gamePath, SourcePlatform)];
             if (_filesToPatch.Count == 0)
                 throw new FileNotFoundException($"No valid game files found at {gamePath}");
             VerifyPartsExist(gamePath);
 
-            AndroidPackaging android = null;
+            AndroidPackaging? android = null;
             if (_targetPlatform == GamePlatform.Droid)
             {
                 // Everything that can go wrong with the tools or the output folder is found out now,
@@ -244,7 +181,7 @@ internal class Program
             switch (_targetPlatform)
             {
                 case GamePlatform.Droid:
-                await PackageAndroidAsync(android, gamePath);
+                await PackageAndroidAsync(android!, gamePath);
                     break;
                 case GamePlatform.Switch:
                 case GamePlatform.Ps4:
@@ -259,7 +196,7 @@ internal class Program
             WriteLine(LocalizedText.PatchSuccess2);
             succeeded = true;
 
-            if (logPath is not null)
+            if (options.LogPath is not null)
             {
                 try
                 {
@@ -267,12 +204,12 @@ internal class Program
                     lock (OutputTextBuilder)
                         logText = OutputTextBuilder.ToString();     // a lock can't span an await, so take a snapshot
 
-                    Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
-                    await File.WriteAllTextAsync(logPath, logText, Encoding.UTF8);
+                    Directory.CreateDirectory(Path.GetDirectoryName(options.LogPath)!);
+                    await File.WriteAllTextAsync(options.LogPath, logText, Encoding.UTF8);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    WriteLine($"{LocalizedText.ErrorLog2} \"{logPath}\".");
+                    WriteLine($"{LocalizedText.ErrorLog2} \"{options.LogPath}\".");
                 }
             }
 
@@ -312,7 +249,7 @@ internal class Program
 
             _writeOutputToFile = false;
 
-            var writtenTo = await WriteLogAsync(failureLog, logPath, logDirectory);
+            var writtenTo = await WriteLogAsync(failureLog, options.LogPath, logDirectory);
 
             WriteLine("-----------------------------------");
             if (writtenTo is not null)
@@ -327,7 +264,7 @@ internal class Program
                     Console.ReadKey();
             }
 
-            if (keepTemp)
+            if (options.KeepTemp)
                 WriteLine($"{LocalizedText.TempKept} \"{ProgramTmpPath}\".");
 
             return PatcherExitCodes.Failure;
@@ -339,97 +276,12 @@ internal class Program
 
             // Only a failed run with --keep-temp leaves anything behind. A cleanup problem is a warning:
             // by now the patch itself has either succeeded or failed on its own merits.
-            if (succeeded || !keepTemp)
+            if (succeeded || !options.KeepTemp)
                 TryDeleteDirectory(ProgramTmpPath);
         }
     }
 
-    private static void WriteUsage()
-    {
-        WriteLine(LocalizedText.Usage1);
-        WriteLine(LocalizedText.Usage2);
-        WriteLine();
-        WriteLine(LocalizedText.Usage4);
-        WriteLine();
-        WriteLine(LocalizedText.Usage3);
-
-        WriteLine(OperatingSystem.IsWindows()
-            ? $"DeltaPatcherCLI.exe --game \"C:\\Games\\{GameLayout.GameName}\" --scripts \"C:\\Temp\\scripts\""
-            : $"DeltaPatcherCLI --game \"/home/User/Games/{GameLayout.GameName}\" --scripts \"/home/User/Temp/scripts\"");
-    }
-
-    // "menu,ch1,chapter5" -> 0, 1, 5. Unknown names are reported and skipped.
-    private static List<int> ParseParts(string list)
-    {
-        var parts = new List<int>();
-
-        foreach (var entry in list.Split(','))
-        {
-            var name = entry.Trim();
-            if (name.Length == 0)
-                continue;
-
-            if (!GameParts.TryParse(name, out var part))
-            {
-                WriteLine($"{LocalizedText.UnknownPart} {name}");
-                continue;
-            }
-
-            if (!parts.Contains(part))
-                parts.Add(part);
-        }
-
-        return parts;
-    }
-
-    private static string DataFilePath(string gamePath, int part) =>
-        GameLayout.DataFilePath(gamePath, SourcePlatform, part);
-
-    // Fail before anything is copied or patched if a requested part isn't in the game folder.
-    private static void VerifyPartsExist(string gamePath)
-    {
-        foreach (var part in _filesToPatch)
-        {
-            var dataWin = DataFilePath(gamePath, part);
-            if (!File.Exists(dataWin))
-                throw new FileNotFoundException($"{LocalizedText.ApplyPatch4} {dataWin}");
-        }
-    }
-
-    private static Stream GetEmbeddedFileStream(string resourceName) =>
-        Assembly.GetExecutingAssembly().GetManifestResourceStream($"DeltaPatcherCLI.{resourceName}")
-        ?? throw new FileNotFoundException($"Resource '{resourceName}' not found.");
-
-    private static string ReadEmbeddedText(string resourceName)
-    {
-        using var reader = new StreamReader(GetEmbeddedFileStream(resourceName));
-        return reader.ReadToEnd();
-    }
-    
-    private static void RunCommand(TimeSpan timeout, string fileName, params string[] arguments)
-    {
-        var startInfo = ProcessRunner.CreateStartInfo(fileName, arguments);
-        int exitCode;
-
-        try
-        {
-            exitCode = ProcessRunner.RunAsync(startInfo, line => WriteLine(line), timeout).GetAwaiter().GetResult();
-        }
-        catch (Win32Exception ex)
-        {
-            // typically: the program isn't installed or isn't in PATH
-            throw new InvalidOperationException($"\"{fileName}\" could not be started: {ex.Message}", ex);
-        }
-        catch (TimeoutException)
-        {
-            throw new TimeoutException(string.Format(LocalizedText.CommandTimedOut, fileName));
-        }
-
-        if (exitCode != 0)
-            throw new InvalidOperationException($"\"{fileName}\" failed with exit code {exitCode}.");
-    }
-
-    public static void WriteLine(string line = null, bool onlyToFile = false)
+    public static void WriteLine(string? line = null, bool onlyToFile = false)
     {
         if (!onlyToFile)
             Console.WriteLine(line);
@@ -443,7 +295,7 @@ internal class Program
 
     // The failure log goes where --log says. Otherwise it goes into the game folder, and if that can't be
     // written to (read-only, no permission) into the temp folder. Returns where it ended up, or null.
-    private static async Task<string> WriteLogAsync(string logText, string explicitPath, string gameFolder)
+    private static async Task<string?> WriteLogAsync(string logText, string? explicitPath, string gameFolder)
     {
         List<string> candidates = [];
 
@@ -496,24 +348,6 @@ internal class Program
         {
             // nothing more can be done about it
         }
-    }
-
-    private static long GetDirectorySize(string path, string skipTopLevelDirectory = null)
-    {
-        long size = 0;
-
-        foreach (var file in Directory.EnumerateFiles(path))
-            size += new FileInfo(file).Length;
-
-        foreach (var dir in Directory.EnumerateDirectories(path))
-        {
-            if (skipTopLevelDirectory is not null && FileUtil.PathComparer.Equals(Path.GetFileName(dir), skipTopLevelDirectory))
-                continue;
-
-            size += GetDirectorySize(dir);
-        }
-
-        return size;
     }
 
     // Free space of the volume the path is (or would be) on; null when the platform can't tell.
@@ -601,14 +435,14 @@ internal class Program
         }
     }
 
-    private static void ReportProblem(GameFileProblem problem, string path, Exception ex)
+    private static void ReportProblem(GameFileProblem problem, string path, Exception? ex)
     {
         WriteLine(problem switch
         {
             GameFileProblem.ReadOnly => $"{LocalizedText.ReadonlyWarningFile} \"{Path.GetFileName(path)}\".",
             GameFileProblem.CommitFailed => LocalizedText.CommitFailed,
-            GameFileProblem.RollbackFailed => $"{LocalizedText.RollbackFailed} \"{path}\": {ex.Message}",
-            GameFileProblem.BackupFailed => $"{LocalizedText.BackupWarning} \"{path}\": {ex.Message}",
+            GameFileProblem.RollbackFailed => $"{LocalizedText.RollbackFailed} \"{path}\": {ex?.Message}",
+            GameFileProblem.BackupFailed => $"{LocalizedText.BackupWarning} \"{path}\": {ex?.Message}",
             _ => problem.ToString()
         });
     }
@@ -647,317 +481,5 @@ internal class Program
             WriteLine($"{LocalizedText.ValidatePath8} {ex.Message}");
             return false;
         }
-    }
-
-    // Name for a "More..." fragment that doesn't collide with one that is already there:
-    // MoreCodeChanges.txt, then MoreMoreCodeChanges.txt, and so on.
-    private static string FindFreeName(string directory, string fileName)
-    {
-        while (File.Exists(Path.Join(directory, fileName)))
-            fileName = "More" + fileName;
-
-        return fileName;
-    }
-
-    // Appends MoreX.txt, MoreMoreX.txt, ... (in that order) to X.txt in the directory, whichever of them exist.
-    private static async Task MergeFragmentsAsync(string directory, string targetName, string firstFragmentName)
-    {
-        var targetPath = Path.Join(directory, targetName);
-        var fragmentName = firstFragmentName;
-
-        while (File.Exists(Path.Join(directory, fragmentName)))
-        {
-            var fragment = await File.ReadAllTextAsync(Path.Join(directory, fragmentName));
-            var existing = File.Exists(targetPath) ? await File.ReadAllTextAsync(targetPath) + "\n\n" : "";
-            await File.WriteAllTextAsync(targetPath, existing + fragment);
-            fragmentName = "More" + fragmentName;
-        }
-    }
-
-    // Lays the override folders over the scripts. Their "More...CodeChanges.txt" files are not copied over
-    // the ones already there but get a free name, so ApplyChapterPatch and the shared merge append them.
-    private static void ApplyOverrides(IEnumerable<string> overridePaths, string scriptsPath)
-    {
-        foreach (var overridePath in overridePaths)
-        {
-            List<string> excludedPaths = [];
-
-            var sharedFragment = Path.Join(overridePath, "MoreSharedCodeChanges.txt");
-            if (File.Exists(sharedFragment))
-            {
-                excludedPaths.Add(sharedFragment);
-                FileUtil.CopyFile(sharedFragment,
-                    Path.Join(scriptsPath, FindFreeName(scriptsPath, "MoreSharedCodeChanges.txt")));
-            }
-
-            foreach (var dir in Directory.GetDirectories(overridePath))
-            {
-                var fragment = Path.Join(dir, "MoreCodeChanges.txt");
-                if (!File.Exists(fragment))
-                    continue;
-
-                // the override may bring a chapter folder the scripts don't have yet
-                var targetDir = Path.Join(scriptsPath, new DirectoryInfo(dir).Name);
-                Directory.CreateDirectory(targetDir);
-
-                excludedPaths.Add(fragment);
-                FileUtil.CopyFile(fragment, Path.Join(targetDir, FindFreeName(targetDir, "MoreCodeChanges.txt")));
-            }
-
-            FileUtil.CopyDirectory(overridePath, scriptsPath, [.. excludedPaths]);
-        }
-    }
-
-    #region Android
-    private static AndroidPackaging PrepareAndroidPackaging(string outputPath)
-    {
-        // Fail now rather than after all chapters are patched; also logs the Java version.
-        RunCommand(JavaCheckTimeout, "java", "-version");
-
-        var apktoolPath = Path.Join(Path.GetDirectoryName(Environment.ProcessPath), PatcherFiles.ApktoolFileName);
-
-        if (!File.Exists(apktoolPath))
-            throw new FileNotFoundException(LocalizedText.ApkToolMissing);
-
-        var outputDir = Path.Join(outputPath, PatcherFiles.PacksFolderName);
-        Directory.CreateDirectory(outputDir);
-
-        return new AndroidPackaging(apktoolPath, outputDir,
-            ReadEmbeddedText("apktool.yml"), ReadEmbeddedText("AndroidManifest.xml"));
-    }
-
-    // Only what ends up in a pack: the data file of the menu and the chapter folders without their videos.
-    private static long EstimateAndroidSize(string gamePath)
-    {
-        long total = 0;
-
-        foreach (var part in _filesToPatch)
-        {
-            total += part == GameParts.Menu
-                ? new FileInfo(DataFilePath(gamePath, part)).Length
-                : GetDirectorySize(Path.Join(gamePath, GameParts.FolderName(part, SourcePlatform)), GameLayout.VideoFolderName);
-        }
-
-        return total;
-    }
-
-    private static void CopyGameForPacking(string gamePath, string tmpGameDir)
-    {
-        Directory.CreateDirectory(tmpGameDir);
-
-        foreach (var part in _filesToPatch)
-        {
-            if (part == GameParts.Menu)
-            {
-                FileUtil.CopyFile(DataFilePath(gamePath, part),
-                    Path.Join(tmpGameDir, SourcePlatform.DataName), overwrite: true);
-                continue;
-            }
-
-            var chapterDir = GameParts.FolderName(part, SourcePlatform);
-            var source = Path.Join(gamePath, chapterDir);
-
-            // videos aren't part of the packs, so they aren't copied at all
-            FileUtil.CopyDirectory(source, Path.Join(tmpGameDir, chapterDir), [Path.Join(source, GameLayout.VideoFolderName)]);
-        }
-    }
-
-    private static async Task PackageAndroidAsync(AndroidPackaging android, string gamePath)
-    {
-        WriteLine("\n-----------------------------------");
-        WriteLine(LocalizedText.PackagingPacks1);
-
-        foreach (var part in _filesToPatch)
-        {
-            var packName = part == GameParts.Menu ? "selector" : GameParts.FolderName(part, _targetPlatform);
-            WriteLine($"- {packName}.pack");
-
-            var chWorkDir = Path.Join(ProgramTmpPath, packName);    // work dir for the current pack
-            var chAssetsDir = Path.Join(chWorkDir, "assets");       // assets dir in work dir
-            var dataPath = Path.Join(chAssetsDir, _targetPlatform.DataName);
-            Directory.CreateDirectory(chWorkDir);
-
-            if (part == GameParts.Menu)
-            {
-                Directory.CreateDirectory(chAssetsDir);
-                File.Move(Path.Join(gamePath, SourcePlatform.DataName), dataPath);
-            }
-            else
-            {
-                Directory.Move(Path.Join(gamePath, GameParts.FolderName(part, SourcePlatform)), chAssetsDir);
-                File.Move(Path.Join(chAssetsDir, SourcePlatform.DataName),
-                    Path.Join(chAssetsDir, _targetPlatform.DataName));
-            }
-
-            foreach (var bak in Directory.GetFiles(chAssetsDir, "*" + PatcherFiles.BackupExtension))
-                File.Delete(bak);
-
-            await File.WriteAllTextAsync(Path.Join(chWorkDir, "apktool.yml"),
-                android.Yml + "\napkFileName: " + packName + ".pack");
-            await File.WriteAllTextAsync(Path.Join(chWorkDir, "AndroidManifest.xml"),
-                part == GameParts.Menu && _filesToPatch.Count > 1
-                    ? android.Manifest.Replace("android:largeHeap=\"true\"", "")
-                    : android.Manifest);
-            RunCommand(ApktoolTimeout, "java", "-jar", android.ApktoolPath, "b", chWorkDir,
-                "-o", $"{Path.Join(android.OutputDir, packName)}.pack");
-            WriteLine(LocalizedText.Done1);
-            FileUtil.DeleteDirectory(chWorkDir);
-        }
-    }
-    #endregion
-
-    #region Patching
-    private static async Task ApplyChapterPatch(string dataWinPath, string scriptsPath, string chapter, string outputFile = null)
-    {
-        UndertaleData data = null;
-
-        try
-        {
-            var scriptsJson = Path.Combine(scriptsPath, chapter, "scripts.json");
-            var scriptList = File.Exists(scriptsJson)
-                ? JsonSerializer.Deserialize(await File.ReadAllTextAsync(scriptsJson), ScriptListContext.Default.ListString) ?? []
-                : [Path.Join(chapter, "Fix")];   // fallback
-
-            WriteLine();
-            WriteLine($"===== {LocalizedText.ApplyPatch1} {chapter.ToUpperInvariant()} =====");
-            WriteLine($"{LocalizedText.ApplyPatch2} {dataWinPath}");
-
-            if (_addBorders && File.Exists(Path.Combine(scriptsPath, chapter, PatcherFiles.BordersScriptName + ".csx")))
-                scriptList.Insert(0, Path.Combine(chapter, PatcherFiles.BordersScriptName));
-
-            if (!File.Exists(dataWinPath))
-                throw new FileNotFoundException($"{LocalizedText.ApplyPatch4} {dataWinPath}");
-            
-            WriteLine(LocalizedText.ApplyPatch6);
-            await using (var fileStream = File.OpenRead(dataWinPath))
-            {
-                data = UndertaleIO.Read(fileStream);
-            }
-            WriteLine(LocalizedText.ApplyPatch7);
-            
-            // append MoreCodeChanges.txt to CodeChanges if exists
-            await MergeFragmentsAsync(Path.Join(scriptsPath, chapter), "CodeChanges.txt", "MoreCodeChanges.txt");
-
-            foreach (var scriptName in scriptList)
-            {
-                var scriptPath = Path.Join(scriptsPath, scriptName + ".csx");
-                WriteLine($"{LocalizedText.ApplyPatch3} {scriptPath}");
-
-                if (!File.Exists(scriptPath))
-                    throw new FileNotFoundException($"{LocalizedText.ApplyPatch5} {scriptPath}");
-                
-                var script = await File.ReadAllTextAsync(scriptPath);
-                ScriptGlobals scriptGlobals = new()
-                {
-                    Data = data,
-                    FilePath = dataWinPath,
-                    ScriptPath = scriptPath,
-                    ExePath = Path.Join(ProgramTmpPath, chapter, scriptName),
-                    PreChosenDirectory = Path.Join(scriptsPath, chapter, scriptName + "_import")
-                };
-
-                SourceFileResolver srcResolver = new(searchPaths: ImmutableArray<string>.Empty,
-                                                     baseDirectory: Path.GetDirectoryName(Path.GetFullPath(scriptPath)));
-                await CSharpScript.RunAsync(script, _scriptOptions.WithSourceResolver(srcResolver), globals: scriptGlobals);
-
-                scriptGlobals.Data = null;
-            }
-            
-            WriteLine(LocalizedText.ApplyPatch8);
-            await using (var fileStream = FileUtil.CreateFile(outputFile ?? dataWinPath))
-            {
-                UndertaleIO.Write(fileStream, data);
-            }
-
-            WriteLine($"- {chapter} {LocalizedText.ApplyPatch9}");
-        }
-        catch (Exception ex)
-        {
-            WriteLine($"{LocalizedText.ApplyPatchError1} {chapter}:");
-            WriteLine(ex.Message);
-
-            if (ex.InnerException != null)
-            {
-                WriteLine(LocalizedText.InnerException1);
-                WriteLine(ex.InnerException.Message);
-            }
-
-            throw;
-        }
-        finally
-        {
-            data?.Dispose();
-            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-        }
-    }
-    #endregion
-}
-
-public class ScriptGlobals
-{
-    public class ScriptException : UndertaleModLib.Scripting.ScriptException
-    {
-        public ScriptException() : base() { }
-        public ScriptException(string msg) : base(msg) { }
-    }
-
-    public UndertaleData Data { get; set; }
-    public string FilePath { get; set; }
-    public string ScriptPath { get; set; }
-    public string ExePath { get; set; }                     // set what path the script should treat as the "ExePath"
-
-    public Action<Action> MainThreadAction => static (f) => f();
-
-    public void EnsureDataLoaded()
-    {
-        if (Data is null) throw new ScriptException("No data file is currently loaded!");
-    }
-    
-    public ProjectContext Project => null;
-
-    public bool ScriptQuestion(string message) => true;     // always answer yes to proceed with the script
-
-    public string PreChosenDirectory { get; set; }          // pre-set a directory in case the script asks for one
-    public string PromptChooseDirectory() => string.IsNullOrWhiteSpace(PreChosenDirectory) ? null : PreChosenDirectory;
-
-    public void ScriptMessage(string message)
-    {
-        Program.WriteLine(message);
-    }
-    public void ScriptWarning(string message)
-    {
-        Program.WriteLine($"[{LocalizedText.Warning1}] {message}");
-    }
-    public void ScriptError(string message)
-    {
-        var text = $"[{LocalizedText.Error1}] {message}";
-        Program.WriteLine(text, onlyToFile: true);
-
-        Console.Error.WriteLine(text);
-    }
-
-    public void SetProgressBar(string message, string status, double currentValue, double maxValue) { }
-    public void UpdateProgressValue(double currentValue) { }
-    public void IncrementProgress() { }
-    public int GetProgress() => -1;
-
-    // A message box only makes sense when somebody is looking at this console. When the output is
-    // redirected (the installer runs the patcher that way) nobody would see it, and the patch would
-    // wait for a click forever, so the text goes to the log instead.
-    public void ShowMessage(string message)
-    {
-        if (Program.UseNativeDialogs && OperatingSystem.IsWindows())
-            Win32API.ShowMessage(message);
-        else
-            Program.WriteLine($"{LocalizedText.ScriptMessage1} {message}");
-    }
-    public void ShowWarning(string message)
-    {
-        if (Program.UseNativeDialogs && OperatingSystem.IsWindows())
-            Win32API.ShowWarning(message);
-        else
-            Program.WriteLine($"{LocalizedText.ScriptWarning1} {message}");
     }
 }

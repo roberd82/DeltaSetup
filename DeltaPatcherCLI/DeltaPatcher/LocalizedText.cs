@@ -1,6 +1,4 @@
-﻿using DeltaSetup.Shared;
-
-namespace DeltaPatcherCLI {
+﻿namespace DeltaPatcherCLI {
     internal static class LocalizedText {
         public const string CriticalError1 	    = "CRITICAL ERROR:";
         public const string ErrorLog1 	        = "Error details and installer log are saved to the file:";
@@ -47,8 +45,8 @@ namespace DeltaPatcherCLI {
         public const string UnknowArgument      = " is an unknown argument! Exiting patcher...";
         public const string ApkToolMissing      = "ERROR: apktool.jar not present next to the patcher!";
         public const string Usage4              = "Options:\n\t--output <folder>\n\t--files <list>\n\t--override <folder>\n\t--make-backups\n\t--log <file>\n\t--keep-temp\n\t--mac\n\t--borders [folder]";
-        public const string UnknownPart         = "Ignoring unknown chapter name:";
-        public const string NoValidParts        = "ERROR: --files does not contain any valid chapter names (use menu, ch1, ch2, ...).";
+        public const string UnknownPart         = "ERROR: Unknown chapter name:";
+        public const string InvalidParts        = "ERROR: --files needs chapter names it knows (use menu, ch1, ch2, ...). Nothing was patched.";
         public const string NotEnoughSpace      = "Not enough free disk space on \"{0}\": about {1} MB needed, {2} MB available.";
         public const string FileInUse           = "The file is in use by another program (is the game or Steam running?):";
         public const string Committing          = "Replacing the game files...";
