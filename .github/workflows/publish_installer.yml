@@ -1,0 +1,92 @@
+name: Build and Release Installer
+
+on:
+  push:
+    branches: [main, avalonia]
+    paths-ignore:
+      - "README.MD"
+      - ".gitignore"
+      - "setup.iss"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_VERSION: "10.0.x"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Comment or uncomment a platform here to enable it
+        include:
+          - { rid: win-x64,     os: windows-latest }
+          #- { rid: win-arm64,   os: windows-11-arm }
+          #- { rid: linux-x64,   os: ubuntu-latest }
+          #- { rid: linux-arm64, os: ubuntu-24.04-arm }
+          #- { rid: osx-x64,     os: macos-15-intel }
+          #- { rid: osx-arm64,   os: macos-15 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Test
+        run: dotnet test DeltaSetup.slnx
+
+      - name: Build
+        run: bash tools/build-gui.sh ${{ matrix.rid }}
+
+      - name: Package
+        run: bash tools/package.sh ${{ matrix.rid }}
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.rid }}
+          path: artifacts/dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Move "latest" tag to this commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -f latest
+          git push origin :refs/tags/latest || true
+          git push origin latest
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: Latest
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

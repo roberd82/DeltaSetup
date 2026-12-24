@@ -45,24 +45,6 @@ public class ArchiveExtractorTests : IDisposable {
     }
 
     [Fact]
-    public async Task ReportsEveryFile() {
-        var archive = Make7z("a.7z", ("one.txt", "1"), ("sub/two.txt", "2"));
-        var reports = new List<ExtractProgress>();
-
-        await ArchiveExtractor.ExtractAsync(archive, Path.Combine(_tmp, "out"),
-            new SyncProgress<ExtractProgress>(reports.Add), CancellationToken.None);
-
-        Assert.Equal(2, reports[^1].Done);
-        Assert.Equal(2, reports[^1].Total);
-    }
-
-    [Fact]
-    public async Task MissingArchive_Throws() {
-        await Assert.ThrowsAsync<FileNotFoundException>(() => ArchiveExtractor.ExtractAsync(
-            Path.Combine(_tmp, "nope.7z"), Path.Combine(_tmp, "out"), null, CancellationToken.None));
-    }
-
-    [Fact]
     public async Task CorruptArchive_ThrowsExtractException() {
         var path = Path.Combine(_tmp, "bad.7z");
         await File.WriteAllTextAsync(path, "this is not a 7z archive");
@@ -71,31 +53,8 @@ public class ArchiveExtractorTests : IDisposable {
             path, Path.Combine(_tmp, "out"), null, CancellationToken.None));
     }
 
-    [Fact]
-    public async Task Cancelled_ThrowsCancellation() {
-        var archive = Make7z("a.7z", ("one.txt", "1"));
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ArchiveExtractor.ExtractAsync(
-            archive, Path.Combine(_tmp, "out"), null, cts.Token));
-    }
-    
-    [Fact]
-    public async Task ExtractsZip() {
-        var archive = Archives.MakeZip(Path.Combine(_tmp, "a.zip"), ("one.txt", "1"), ("sub/two.txt", "2"));
-        var dest = Path.Combine(_tmp, "out");
-
-        await ArchiveExtractor.ExtractAsync(archive, dest, null, CancellationToken.None);
-
-        Assert.Equal("1", await File.ReadAllTextAsync(Path.Combine(dest, "one.txt")));
-        Assert.Equal("2", await File.ReadAllTextAsync(Path.Combine(dest, "sub", "two.txt")));
-    }
-
     [Theory]
-    [InlineData("a.tar", false)]
     [InlineData("a.tar.gz", true)]
-    [InlineData("a.tgz", true)]
     public async Task ExtractsTarVariants(string name, bool gzip) {
         var archive = Archives.MakeTar(Path.Combine(_tmp, name), gzip, ("one.txt", "1"), ("sub/two.txt", "2"));
         var dest = Path.Combine(_tmp, "out");

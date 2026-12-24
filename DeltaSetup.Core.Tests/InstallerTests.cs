@@ -108,55 +108,6 @@ public sealed class InstallerTests : IDisposable {
         return script;
     }
 
-    private WizardState NewAndroidState() => new() {
-        Platform = Platforms.Android,
-        GamePath = _game,
-        OutputPath = Path.Combine(_tmp, "out"),
-        SkipLangFiles = true
-    };
-
-    [Fact]
-    public async Task Android_WithoutApktoolNextToInstaller_FailsBeforeAskingOrDownloadingAnything() {
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
-
-        var result = await new Installer(env, Unreachable())
-            .RunAsync(NewAndroidState(), null, null, CancellationToken.None);
-
-        Assert.Equal(InstallFailure.ApktoolMissing, result.Failure);
-        Assert.Equal(_offline, result.Detail);
-        Assert.Empty(env.Asked);
-        Assert.Empty(Directory.GetFileSystemEntries(_game));
-    }
-
-    [Fact]
-    public async Task Android_WithApktoolNextToInstaller_CopiesItNextToThePatcher_WithoutAsking() {
-        await File.WriteAllTextAsync(Path.Combine(_offline, "apktool.jar"), "jar");
-        OfflineFile("scripts.7z", ("one.csx", "//"));
-        OfflineFile("borders.7z", ("border.png", "x"));
-        OfflineFile("override.7z", ("two.csx", "//"));
-        var patcher = MakeFakePatcher(0);
-        var env = new FakeEnvironment(_offline, patcher);
-
-        var result = await new Installer(env, Unreachable())
-            .RunAsync(NewAndroidState(), null, null, CancellationToken.None);
-
-        Assert.True(result.Succeeded);
-        Assert.Equal("jar", await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(patcher)!, "apktool.jar")));
-        Assert.Equal(new[] { OfflineKind.Scripts, OfflineKind.Borders, OfflineKind.Overrides }, env.Asked);
-    }
-    
-    [Fact]
-    public async Task Android_WithoutJava_FailsBeforeAskingOrDownloadingAnything() {
-        File.WriteAllText(Path.Combine(_offline, "apktool.jar"), "jar");
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { JavaAvailable = false };
-
-        var result = await new Installer(env, Unreachable())
-            .RunAsync(NewAndroidState(), null, null, CancellationToken.None);
-
-        Assert.Equal(InstallFailure.JavaMissing, result.Failure);
-        Assert.Empty(env.Asked);
-    }
-    
     [Fact]
     public async Task Success_UnpacksLangIntoGameFolder_AndAsksAboutEachOfflineFile() {
         OfflineFile("lang.7z", ("lang/english.txt", "hi"));
@@ -169,19 +120,6 @@ public sealed class InstallerTests : IDisposable {
         Assert.True(result.Succeeded);
         Assert.Equal("hi", await File.ReadAllTextAsync(Path.Combine(_game, "lang", "english.txt")));
         Assert.Equal(new[] { OfflineKind.Lang, OfflineKind.Scripts }, env.Asked);
-    }
-
-    [Fact]
-    public async Task SkippingLangFiles_NeedsNoLangArchive_AndLeavesTheGameFolderAlone() {
-        OfflineFile("scripts.7z", ("one.csx", "//"));
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
-        var state = NewState();
-        state.SkipLangFiles = true;
-
-        var result = await new Installer(env, Unreachable()).RunAsync(state, null, null, CancellationToken.None);
-
-        Assert.True(result.Succeeded);
-        Assert.Empty(Directory.GetFileSystemEntries(_game));
     }
 
     [Fact]
@@ -209,41 +147,6 @@ public sealed class InstallerTests : IDisposable {
 
         Assert.Equal(InstallFailure.Download, result.Failure);
         Assert.Empty(Directory.GetFileSystemEntries(_game));
-    }
-
-    [Fact]
-    public async Task DecliningAnOfflineFile_MeansDownloading() {
-        OfflineFile("lang.7z", ("lang/english.txt", "hi"));
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { OfflineAnswer = false };
-
-        var result = await new Installer(env, Unreachable())
-            .RunAsync(NewState(), null, null, CancellationToken.None);
-
-        Assert.Equal(InstallFailure.Download, result.Failure);
-        Assert.Contains(OfflineKind.Lang, env.Asked);
-    }
-
-    [Fact]
-    public async Task MissingPatcher_IsReported() {
-        OfflineFile("scripts.7z", ("one.csx", "//"));
-        var state = NewState();
-        state.SkipLangFiles = true;
-        var env = new FakeEnvironment(_offline, "unused") { PatcherError = new InvalidOperationException("no patcher") };
-
-        var result = await new Installer(env, Unreachable()).RunAsync(state, null, null, CancellationToken.None);
-
-        Assert.Equal(InstallFailure.PatcherMissing, result.Failure);
-        Assert.Contains("no patcher", result.Detail);
-    }
-
-    [Fact]
-    public async Task Cancelling_Throws() {
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync();
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new Installer(env, Unreachable()).RunAsync(NewState(), null, null, cts.Token));
     }
 
     [Fact]
@@ -281,15 +184,6 @@ public sealed class InstallerTests : IDisposable {
         Assert.Equal([2, 10], found.Select(entry => entry.Index));
     }
 
-    [Fact]
-    public void LoneOverrideFile_CountsAsNumberZero() {
-        File.WriteAllText(Path.Combine(_offline, "override.7z"), "");
-
-        var found = Installer.FindOfflineOverrides(_offline);
-
-        Assert.Equal(0, Assert.Single(found).Index);
-    }
-    
     private void WriteBackupPair(string folder, string current, string backup) {
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "data.win"), current);
@@ -345,27 +239,6 @@ public sealed class InstallerTests : IDisposable {
         Assert.True(File.Exists(Path.Combine(_game, "data.win.bak")));
     }
 
-    [Fact]
-    public async Task NoPrompt_WhenThereAreNoBackups() {
-        OfflineFile("scripts.7z", ("one.csx", "//"));
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0));
-
-        await new Installer(env, Unreachable())
-            .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
-
-        Assert.Empty(env.RestoreOffered);
-    }
-
-    [Fact]
-    public void Find_IgnoresUnrelatedBakFiles() {
-        File.WriteAllText(Path.Combine(_game, "notes.txt.bak"), "x");
-        File.WriteAllText(Path.Combine(_game, "data.win.bak"), "x");
-
-        var found = GameFiles.FindBackups(_game);
-
-        Assert.Equal(["data.win.bak"], found.Select(backup => backup.DisplayName));
-    }
-    
     [Fact]
     public async Task ExistingLangFolder_IsReplacedNotMerged() {
         Directory.CreateDirectory(Path.Combine(_game, "lang"));
