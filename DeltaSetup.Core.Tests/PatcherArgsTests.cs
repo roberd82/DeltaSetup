@@ -8,6 +8,7 @@ public class PatcherArgsTests
     private static WizardState NewState()
     {
         return new WizardState {
+            Platform = Platforms.Windows,
             GamePath = Game
         };
     }

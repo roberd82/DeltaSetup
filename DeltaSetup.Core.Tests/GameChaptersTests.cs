@@ -73,7 +73,7 @@ public class GameChaptersTests : IDisposable {
 
     [Fact]
     public void SetValidGamePath_ResetsOnANewFolder_AndKeepsTheSelectionOnTheSameOne() {
-        var state = new WizardState();
+        var state = new WizardState { Platform = Platforms.Windows };
         state.SetValidGamePath("/games/a");
         state.DeselectedParts.Add(2);
 

@@ -55,7 +55,8 @@ public sealed class InstallerTests : IDisposable {
         }
     }
 
-    private WizardState NewState() => new() { GamePath = _game };
+    // The platform is spelled out: the default one depends on the system running the tests.
+    private WizardState NewState() => new() { Platform = Platforms.Windows, GamePath = _game };
 
     // Nothing listens on port 1, so any attempt to download fails fast.
     private static InstallSources Unreachable() => new(
@@ -295,7 +296,8 @@ public sealed class InstallerTests : IDisposable {
         File.WriteAllText(Path.Combine(folder, "data.win.bak"), backup);
     }
 
-    private WizardState NewStateWithoutLang() => new() { GamePath = _game, SkipLangFiles = true };
+    private WizardState NewStateWithoutLang() =>
+        new() { Platform = Platforms.Windows, GamePath = _game, SkipLangFiles = true };
 
     [Fact]
     public async Task ExistingBackups_AreRestoredAndKept_WhenTheUserAgrees() {
