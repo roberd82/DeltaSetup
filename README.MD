@@ -57,7 +57,7 @@ If you rename your translation archive to `lang.7z`, download the `scripts.7z` a
 
 # Installing to DeltaQuick
 
-IMPORTANT! YOU HAVE THO HAVE [JAVA JRE](https://adoptium.net/temurin/releases) INSTALLED AND IN YOUR PATH!
+IMPORTANT! YOU HAVE TO HAVE [JAVA JRE](https://adoptium.net/temurin/releases) INSTALLED AND IN YOUR PATH!
 
 - select "Android" in the platform select drop-down menu
 - point the installer to your unmodified Windows DELTARUNE installation

@@ -3,7 +3,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."     # always work from the repo root
 
 rid="${1:?usage: tools/package.sh <rid>}"
-version="${VERSION:-0.0.0-dev}"
 out="artifacts/$rid"
 dist="artifacts/dist"
 mkdir -p "$dist"
@@ -18,6 +17,7 @@ case "$rid" in
         tar -czf "$dist/DeltaSetup-$rid.tar.gz" -C "$out" DeltaSetup
         ;;
     osx-*)
+        version="$(dotnet msbuild DeltaSetup.Gui/DeltaSetup.Gui.csproj -getProperty:Version)"
         app="$out/DeltaSetup.app"
         rm -rf "$app"
         mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"

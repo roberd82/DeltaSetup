@@ -1,9 +1,10 @@
 name: Build and Release Old Installer
-
+# workflow for the old Inno Setup installer
 on:
-  push:
-    branches: [main]
-    paths: ["setup.iss"]
+  workflow_dispatch:
+  #push:
+  #  branches: [ main ]
+  #  paths: [ "setup.iss" ]
 
 permissions:
   contents: write
@@ -20,6 +21,7 @@ env:
 
 jobs:
   build:
+    if: false     # set to true to re-enable
     runs-on: windows-latest
     steps:
       - name: Checkout code

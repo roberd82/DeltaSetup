@@ -84,7 +84,7 @@ public static class Strings
         {
             GamePlatform.Windows => "Windows",
             GamePlatform.Droid => "Android (DeltaQuick)",
-            GamePlatform.Mac => "MacOS",
+            GamePlatform.Mac => "macOS",
             GamePlatform.Linux => "Linux",
             _ => platform.ToString()
         };
@@ -222,7 +222,7 @@ public static class Strings
 
     #region FinishPage
     public const string FinishedHeading = $"Completing the\n{AppName} Setup Wizard";
-    public const string FinishedText1 = $"{AppName} has been installed on your computer,";
+    public const string FinishedText1 = $"{AppName} has been installed on your computer.";
     public const string FinishedText2 = "Click Finish to close the wizard.";
     #endregion
 }
