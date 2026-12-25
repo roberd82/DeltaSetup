@@ -22,6 +22,16 @@ case "$rid" in
         rm -rf "$app"
         mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
         cp -R "$out/gui/." "$app/Contents/MacOS/"
+        rm -f "$app/Contents/MacOS/"*.pdb
+
+        # Anything here that isn't a program or library ends up outside the signature (rcodesign
+        # only warns), and macOS calls such an app damaged.
+        loose="$(find "$app/Contents/MacOS" -type f ! -name DeltaSetup.Gui ! -name '*.dylib')"
+
+        if [[ -n "$loose" ]]; then
+            printf 'unexpected files next to the executable:\n%s\n' "$loose" >&2
+            exit 1
+        fi
         sed "s/__VERSION__/$version/g" tools/macos/Info.plist > "$app/Contents/Info.plist"
 
         if [[ -f tools/macos/icon.icns ]]; then
@@ -29,8 +39,22 @@ case "$rid" in
         fi
 
         # Apple Silicon refuses to run unsigned code; an ad-hoc signature (no certificate) is enough to launch.
-        codesign --force --deep --sign - "$app"
-        ditto -c -k --keepParent "$app" "$dist/DeltaSetup-$rid.zip"
+        # Elsewhere, rcodesign (https://github.com/indygreg/apple-platform-rs) does the same job.
+        if command -v codesign >/dev/null; then
+            codesign --force --deep --sign - "$app"
+        else
+            rcodesign sign "$app"
+        fi
+
+        zip="$dist/DeltaSetup-$rid.zip"
+        rm -f "$zip"
+
+        if command -v ditto >/dev/null; then
+            ditto -c -k --keepParent "$app" "$zip"
+        else
+            # zip keeps the executable bits; -y stores links as links
+            (cd "$out" && zip -qry "../dist/DeltaSetup-$rid.zip" DeltaSetup.app)
+        fi
         ;;
     *)
         echo "unknown rid: $rid" >&2

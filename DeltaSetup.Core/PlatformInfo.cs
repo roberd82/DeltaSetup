@@ -14,22 +14,44 @@ public sealed record PlatformInfo(
 
 public static class Platforms {
 	public static readonly PlatformInfo Windows = new(
-		GamePlatform.Windows, false, GamePlatform.Windows, []);
+		GamePlatform.Windows,
+		false,
+		GamePlatform.Windows,
+		[]
+	);
 
+	// the installer's Android support is considered discounted
+	// since DeltaQuick has a built-in "Mods" tab that serves Deltranslate
 	public static readonly PlatformInfo Android = new(
-		GamePlatform.Droid, true, GamePlatform.NotSet,
-		["https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"]);
+		GamePlatform.Droid,
+		true,
+		GamePlatform.NotSet,
+		[
+			"https://github.com/roberd82/DeltranslatePatch-Optional/releases/download/latest/deltaquick.7z"
+		]
+	);
 
 	public static readonly PlatformInfo Mac = new(
-		GamePlatform.Mac, false, GamePlatform.Mac, []);
+		GamePlatform.Mac,
+		false,
+		GamePlatform.Mac,
+		[]
+	);
 	
+	// Linux means an actual Linux build with game.unx data files,
+	// not the Windows version running with wine/proton
+	// (deltarune doesn't have a proper Linux build yet)
 	public static readonly PlatformInfo Linux = new(
-		GamePlatform.Linux, false, GamePlatform.Linux, []);
+		GamePlatform.Linux,
+		false,
+		GamePlatform.Linux,
+		[]
+	);
 
 	// Supported platforms by the installer, what shows up in the drop-down
 	public static IReadOnlyList<PlatformInfo> EnabledPlatforms => [
 		Windows,
-		Android,
+		//Android,
 		Mac,
 		//Linux
 	];

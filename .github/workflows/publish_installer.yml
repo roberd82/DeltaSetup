@@ -20,14 +20,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Comment or uncomment a platform here to enable it
+        # Comment or uncomment a platform here to disable or enable it
         include:
           - { rid: win-x64,     os: windows-latest }
           #- { rid: win-arm64,   os: windows-11-arm }
-          #- { rid: linux-x64,   os: ubuntu-latest }
-          #- { rid: linux-arm64, os: ubuntu-24.04-arm }
-          #- { rid: osx-x64,     os: macos-15-intel }
-          #- { rid: osx-arm64,   os: macos-15 }
+          - { rid: linux-x64,   os: ubuntu-latest }
+          # { rid: linux-arm64, os: ubuntu-24.04-arm }
+          # macOS is built on Linux, so no tests for them
+          - { rid: osx-x64,     os: ubuntu-latest }
+          - { rid: osx-arm64,   os: ubuntu-latest }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -42,13 +43,36 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Test
+        if: ${{ !startsWith(matrix.rid, 'osx-') }}
         run: dotnet test DeltaSetup.slnx
 
+      # Signs the .app bundle, which Linux has no tool of its own for.
+      - name: Install rcodesign
+        if: ${{ startsWith(matrix.rid, 'osx-') }}
+        run: |
+          name=apple-codesign-0.29.0-x86_64-unknown-linux-musl
+          curl -sSfLO "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$name.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  $name.tar.gz" | sha256sum -c
+          tar -xzf "$name.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+
       - name: Build
+        if: runner.os != 'Windows'
         run: bash tools/build-gui.sh ${{ matrix.rid }}
 
       - name: Package
+        if: runner.os != 'Windows'
         run: bash tools/package.sh ${{ matrix.rid }}
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: tools\build-gui.bat ${{ matrix.rid }}
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: tools\package.bat ${{ matrix.rid }}
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7

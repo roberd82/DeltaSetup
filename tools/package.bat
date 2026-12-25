@@ -28,7 +28,7 @@ if errorlevel 1 goto :failed
 goto :done
 
 :macos
-echo macOS apps have to be signed and zipped on a Mac: run tools/package.sh %RID% there.
+echo macOS apps are packaged by tools/package.sh %RID%, on macOS or on Linux with rcodesign.
 goto :failed
 
 :done

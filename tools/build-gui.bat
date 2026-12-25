@@ -11,9 +11,9 @@ set "OUT=artifacts\%RID%"
 set "EXE=DeltaPatcherCLI"
 if /i "%RID:~0,4%"=="win-" set "EXE=DeltaPatcherCLI.exe"
 
-rem macOS gets a normal folder (signed as a whole inside the .app); the rest a single file.
-set "SINGLE=-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true"
-if /i "%RID:~0,4%"=="osx-" set "SINGLE="
+rem A single file everywhere. macOS keeps its native libraries next to it, signed inside the .app.
+set "SINGLE=-p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true"
+if /i "%RID:~0,4%"=="osx-" set "SINGLE=-p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true"
 
 if exist "%OUT%" rmdir /s /q "%OUT%"
 mkdir "%OUT%"

@@ -4,7 +4,7 @@ This is the source code for the DELTARUNE Translation installer by LazyDesman. I
 
 # How to build it?
 
-(The pre-built version in the Releases tab automatically gets recompiled on every update. It installs the mod, and downloads the English localization files. This is provided, so translation developers can install the mod if they haven't made their own installers already. ATTENTION: THE LANG FOLDER IN THE GAME FILES WILL BE OVERRIDDEN DURING INSTALL (if not turned off in the "Advanced" settings), BE CAREFUL TO NOT LOSE ANY DATA!)
+(The pre-built version in the Releases tab automatically gets rebuilt on every update. It installs the mod, and downloads the English localization files. This is provided, so translation developers can install the mod if they haven't made their own installers already. ATTENTION: THE LANG FOLDER IN THE GAME FILES WILL BE OVERRIDDEN DURING INSTALL (if not deselected on the "Options" page), BE CAREFUL TO NOT LOSE ANY DATA!)
 
 - First, download this repo and open `DeltaPatcherCLI.csproj` and `LocalizedText.cs` in Visual Studio or any other text editor.
 

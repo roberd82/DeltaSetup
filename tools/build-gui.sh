@@ -31,10 +31,11 @@ args=(-c Release -r "$rid" --self-contained -p:PatcherPackage="$root/$out/patche
       -p:PublishTrimmed=true -p:DebuggerSupport=false -p:EventSourceSupport=false
       -p:MetadataUpdaterSupport=false)
 
-# macOS gets a normal folder (signed as a whole inside the .app); the rest a single file.
+# A single file everywhere. macOS keeps its native libraries next to it, signed inside the .app.
+args+=(-p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true)
+
 if [[ "$rid" != osx-* ]]; then
-    args+=(-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-           -p:EnableCompressionInSingleFile=true)
+    args+=(-p:IncludeNativeLibrariesForSelfExtract=true)
 fi
 
 dotnet publish DeltaSetup.Gui/DeltaSetup.Gui.csproj "${args[@]}" -o "$out/gui"
