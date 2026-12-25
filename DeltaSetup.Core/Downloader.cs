@@ -2,7 +2,12 @@ namespace DeltaSetup.Core;
 
 public readonly record struct TransferProgress(long BytesReceived, long? TotalBytes);
 
-public sealed class DownloadException(string message, Exception? inner) : Exception(message, inner);
+public sealed class DownloadException(string fileName, Exception? inner)
+    : Exception($"Failed to download {fileName} from both the main URL and the mirror.", inner) {
+    public string FileName { get; } = fileName;
+}
+
+public sealed class IncompleteDownloadException() : IOException("The download ended early.");
 
 public static class Downloader {
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
@@ -40,8 +45,7 @@ public static class Downloader {
             // leftover partial file; the workspace cleanup removes it
         }
 
-        throw new DownloadException(
-            $"Failed to download {source.FileName} from both the main URL and the mirror.", lastError);
+        throw new DownloadException(source.FileName, lastError);
     }
 
     private static async Task DownloadOnceAsync(string url, string partPath,
@@ -74,7 +78,7 @@ public static class Downloader {
         }
 
         if (total.HasValue && received != total.Value) {
-            throw new IOException("The download ended early.");
+            throw new IncompleteDownloadException();
         }
     }
 }

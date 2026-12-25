@@ -4,8 +4,10 @@
     <Grid RowDefinitions="Auto,Auto,Auto,*">
         <TextBlock x:Name="StatusText" Grid.Row="0" Margin="0,0,0,6" TextWrapping="Wrap" />
         <ProgressBar x:Name="Bar" Grid.Row="1" IsIndeterminate="True" />
-        <TextBlock x:Name="ErrorText" Grid.Row="2" Margin="0,10,0,0" IsVisible="False"
-                   Foreground="IndianRed" TextWrapping="Wrap" />
+        <!-- Scrolls so a long message can't push the log off the page -->
+        <ScrollViewer x:Name="ErrorScroll" Grid.Row="2" Margin="0,10,0,0" MaxHeight="130" IsVisible="False">
+            <SelectableTextBlock x:Name="ErrorText" Foreground="IndianRed" TextWrapping="Wrap" />
+        </ScrollViewer>
         <Border Grid.Row="3" Margin="0,10,0,0" BorderThickness="1"
                 BorderBrush="{DynamicResource ThemeBorderMidBrush}"
                 Background="{DynamicResource ThemeBackgroundBrush}">

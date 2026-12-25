@@ -6,7 +6,10 @@ namespace DeltaSetup.Core;
 
 public readonly record struct ExtractProgress(string EntryPath, int Done, int Total);
 
-public sealed class ExtractException(string message, Exception? inner) : Exception(message, inner);
+public sealed class ExtractException(string fileName, Exception? inner)
+    : Exception($"Failed to extract {fileName}.", inner) {
+    public string FileName { get; } = fileName;
+}
 
 public static class ArchiveExtractor {
     public static Task ExtractAsync(string archivePath, string destinationDir,
@@ -16,10 +19,6 @@ public static class ArchiveExtractor {
 
     private static void Extract(string archivePath, string destinationDir,
                                 IProgress<ExtractProgress>? progress, CancellationToken ct) {
-        if (!File.Exists(archivePath)) {
-            throw new FileNotFoundException("Archive not found.", archivePath);
-        }
-
         // SharpCompress refuses to extract into a folder that doesn't exist.
         Directory.CreateDirectory(destinationDir);
 
@@ -32,7 +31,7 @@ public static class ArchiveExtractor {
                 ExtractArchive(archivePath, destinationDir, options, progress, ct);
             }
         } catch (Exception ex) when (ex is not OperationCanceledException) {
-            throw new ExtractException($"Failed to extract {Path.GetFileName(archivePath)}.", ex);
+            throw new ExtractException(Path.GetFileName(archivePath), ex);
         }
     }
 

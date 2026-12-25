@@ -122,7 +122,7 @@ internal partial class Program
                 case GamePlatform.Droid:
                 // determine source platform
                     SourcePlatform = GameLayout.DetectPlatform(gamePath)
-                                     ?? throw new FileNotFoundException($"No valid game files found at {gamePath}");
+                                     ?? throw new FileNotFoundException($"{LocalizedText.NoGameFiles} {gamePath}");
                     break;
                 case GamePlatform.Switch:
                 case GamePlatform.Ps4:
@@ -140,7 +140,7 @@ internal partial class Program
             if (_filesToPatch.Count == 0)     // no --files: everything that is there
                 _filesToPatch = [.. GameLayout.FindParts(gamePath, SourcePlatform)];
             if (_filesToPatch.Count == 0)
-                throw new FileNotFoundException($"No valid game files found at {gamePath}");
+                throw new FileNotFoundException($"{LocalizedText.NoGameFiles} {gamePath}");
             VerifyPartsExist(gamePath);
 
             AndroidPackaging? android = null;
@@ -244,7 +244,7 @@ internal partial class Program
             {
                 failureLog = ex is ScriptException
                     ? $"{ex.Message}\n\n\n{OutputTextBuilder}"
-                    : $"{ex}\n\n\n{OutputTextBuilder}";
+                    : $"{ex.Message}\n\n{ex}\n\n\n{OutputTextBuilder}";
             }
 
             _writeOutputToFile = false;

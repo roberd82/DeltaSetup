@@ -1,10 +1,13 @@
 using System;
+using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DeltaSetup.Core;
+using DeltaSetup.Gui.Dialogs;
 
 namespace DeltaSetup.Gui.Pages;
 
@@ -21,6 +24,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
     private Task _runTask = Task.CompletedTask;
     private RunState _runState = RunState.Idle;
     private InstallStep _step = InstallStep.Downloading;
+    private string? _openLogPath;   // set only after a failure that left a log
 
     public ProgressPage() : this(new WizardContext()) {
     }
@@ -41,6 +45,18 @@ public partial class ProgressPage : UserControl, IWizardPage {
     public bool IsBusy => _runState == RunState.Running;
     public bool CanInterrupt => _step is not (InstallStep.Patching or InstallStep.Restoring);
 
+    public string? ExtraButtonText => _openLogPath == null ? null : Strings.OpenLogButton;
+
+    public async Task OnExtraButtonAsync() {
+        if (_openLogPath is not { } path || TopLevel.GetTopLevel(this) is not Window owner) {
+            return;
+        }
+
+        if (!await owner.Launcher.LaunchFileInfoAsync(new FileInfo(path))) {
+            await MessageDialog.ShowAsync(owner, Strings.OpenLogFailed(path));
+        }
+    }
+
     public Task StopAsync() {
         _cts?.Cancel();
         return _runTask;
@@ -57,7 +73,8 @@ public partial class ProgressPage : UserControl, IWizardPage {
         _log.Clear();
         LogText.Text = "";
         ErrorText.Text = "";
-        ErrorText.IsVisible = false;
+        ErrorScroll.IsVisible = false;
+        _openLogPath = null;
         StatusText.Text = "";
         Bar.IsIndeterminate = true;
         _step = InstallStep.Downloading;
@@ -67,6 +84,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
         _cts = new CancellationTokenSource();
         string? error;
         Exception? exception = null;
+        string? patcherLog = null;
 
         try {
             var owner = (Window)TopLevel.GetTopLevel(this)!;
@@ -78,6 +96,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
                 new Progress<string>(AppendLog),
                 _cts.Token);
 
+            patcherLog = result.LogPath;
             error = result.Succeeded ? null : Strings.DescribeFailure(result);
 
             if (result.Failure == InstallFailure.ApktoolMissing && InstallEnvironment.IsTranslocated) {
@@ -103,13 +122,17 @@ public partial class ProgressPage : UserControl, IWizardPage {
 
         if (Errors.Log($"{error}\n{exception}\n{_log}")) {
             error += "\n\n" + Strings.InstallerLogSaved(Errors.LogPath);
+            _openLogPath = Errors.LogPath;
         }
+
+        // The patcher's own log says more about a failed patch than the installer's.
+        _openLogPath = patcherLog ?? _openLogPath;
 
         StatusText.Text = "";
         Bar.IsIndeterminate = false;
         Bar.Value = 0;
         ErrorText.Text = error;
-        ErrorText.IsVisible = true;
+        ErrorScroll.IsVisible = true;
         _ctx.NotifyButtonsChanged();
     }
 

@@ -28,7 +28,16 @@ public partial class GamePathPage : UserControl, IWizardPage
         if (TopLevel.GetTopLevel(this) is Window owner)
         {
             var state = _ctx.State;
-            state.DetectPresentChapters();
+            try
+            {
+                state.DetectPresentChapters();
+            }
+            catch (FileNotFoundException)
+            {
+                await MessageDialog.ShowAsync(owner, Strings.GameFolderInvalid);
+                return;
+            }
+
             await AdvancedDialog.ShowAsync(owner, state);
         }
     }
@@ -151,7 +160,7 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private void OnGamePathChanged(object? sender, TextChangedEventArgs e)
     {
-        _ctx.State.GamePath = (GamePathBox.Text ?? "").Trim();
+        _ctx.State.GamePath = FsUtil.Normalize(GamePathBox.Text ?? "");
         Validate();
 
         if (_gameValid)
@@ -164,7 +173,7 @@ public partial class GamePathPage : UserControl, IWizardPage
 
     private void OnOutputPathChanged(object? sender, TextChangedEventArgs e)
     {
-        _ctx.State.OutputPath = (OutputPathBox.Text ?? "").Trim();
+        _ctx.State.OutputPath = FsUtil.Normalize(OutputPathBox.Text ?? "");
         UpdateStatus();
         _ctx.NotifyButtonsChanged();
     }

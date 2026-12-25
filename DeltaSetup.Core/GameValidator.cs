@@ -10,7 +10,7 @@ public static class GameValidator {
         }
 
         return File.Exists(Path.Combine(directory, GameLayout.ExecutableName))
-               && GameLayout.HasMenuData(directory, GamePlatform.Windows);
+               && GameLayout.HasMenuData(directory, GamePlatform.Windows, includeReplaced: true);
     }
 
     // The check the page should use: it knows what each platform's folder looks like.
@@ -21,7 +21,7 @@ public static class GameValidator {
 
         return platform.Source switch {
             GamePlatform.Windows => IsWindowsGameFolder(path),
-            GamePlatform.Mac => GameLayout.HasMenuData(GameLayout.ResolveGameFolder(path), GamePlatform.Mac),
+            GamePlatform.Mac => GameLayout.HasMenuData(GameLayout.ResolveGameFolder(path), GamePlatform.Mac, includeReplaced: true),
             GamePlatform.NotSet => GameLayout.DetectPlatform(GameLayout.ResolveGameFolder(path)) is not null,
             _ => false
         };

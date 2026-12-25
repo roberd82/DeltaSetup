@@ -11,10 +11,16 @@ public enum InstallItem { None, Patcher, Lang, Scripts, Borders, Override, Backu
 public readonly record struct InstallProgress(
     InstallStep Step, InstallItem Item, double? Fraction = null, int Index = 0, int Count = 0);
 
-public enum InstallFailure { None, Download, Extract, Files, Restore, PatcherMissing, PatcherStart, PatcherExit, ApktoolMissing, JavaMissing }
+public enum InstallFailure { None, Download, Extract, Files, Restore, PatcherMissing, PatcherStart, PatcherExit, ApktoolMissing, JavaMissing, NoPartsSelected }
 
 public sealed record InstallResult(
     InstallFailure Failure, string? Detail = null, int ExitCode = 0, string? LogPath = null) {
+
+    // For download and extraction failures
+    public string? FileName { get; init; }
+
+    // The download stopped before the whole file had arrived.
+    public bool DownloadIncomplete { get; init; }
 
     public bool Succeeded => Failure == InstallFailure.None;
 

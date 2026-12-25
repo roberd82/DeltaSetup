@@ -6,7 +6,7 @@
         public const string ErrorLog3 	        = "(press any key to terminate the program)";
         public const string InnerException1 	= "Inner exception:";
         public const string PatchSuccess1 	    = "The patch has been applied successfully!";
-        public const string PatchSuccess2 	    = "Now you can launch the pathced game";
+        public const string PatchSuccess2 	    = "Now you can launch the patched game";
         public const string PathError1 	        = "The patch could not be applied due to path errors.";
         public const string ReadonlyWarningFile = "Warning - unable to check for (or remove) the \"Read-only\" attribute on the file";
         public const string ScriptError1 	    = "Script error:";
@@ -57,6 +57,9 @@
         public const string CleanupWarning      = "Warning - could not remove temporary files at";
         public const string TempKept            = "Temporary files were kept at";
         public const string CommandTimedOut     = "\"{0}\" did not finish in time and was stopped.";
+        public const string NoGameFiles         = "No valid game files found at";
+        public const string CommandNotStarted   = "\"{0}\" could not be started: {1}";
+        public const string CommandFailed       = "\"{0}\" failed with exit code {1}.";
         public const string MessageCaption     = "Message";
         public const string WarningCaption     = "Warning";
     }

@@ -100,7 +100,7 @@ public static class Strings
     public const string OutputFolderHeader = "Destination Folder";
     public const string Browse = "Browse...";
     public const string GameNotFound = "The game was not found in the default folders. Please specify the path manually.";
-    public const string GameFolderInvalid = "The games's required files were not found in the specified folder!";
+    public const string GameFolderInvalid = "The game's required files were not found in the specified folder!";
     public const string PathNotAbsolute = "Please enter a full path, not a relative one.";
 
     public static string GamePathInstructions(GamePlatform platform) {
@@ -196,8 +196,16 @@ public static class Strings
         "Something went wrong: " + message + (logPath == null ? "" : "\n\n" + InstallerLogSaved(logPath));
     public const string PatcherStartFailed = "Failed to start patcher.";
     public const string PatchFailed = "Error applying patch: ";
-    public const string PatchFailedLog = "The installer log is saved to the file";
+    public const string PatchFailedLog = "The patcher log is saved to the file";
     public const string PatchFailedCode = "Error applying patch, error code: ";
+    public static string DownloadFailedFile(string fileName) =>
+        $"Failed to download {fileName} from both the main URL and the mirror.";
+    public const string DownloadEndedEarly = "The download ended early.";
+    public static string ExtractFailedFile(string fileName) => $"Failed to unpack {fileName}.";
+    public const string NoPartsSelected = "At least one chapter must be selected.";
+    public const string PatcherNotIncluded = "This build of the installer does not contain the patcher.";
+    public const string OpenLogButton = "Open log";
+    public static string OpenLogFailed(string path) => $"The log could not be opened. It is here: \"{path}\"";
     public const string ApktoolMissing =
         "Installing for Android requires the file apktool.jar, which is not included with the installer.\n\n" +
         "Download the latest apktool .jar from https://github.com/iBotPeaches/Apktool/releases, rename it to " +
@@ -206,8 +214,12 @@ public static class Strings
 
     public static string DescribeFailure(InstallResult result) {
         return result.Failure switch {
-            InstallFailure.Download => DownloadFailed + result.Detail,
-            InstallFailure.Files => FilesLocked + "\n" + ReadOnlyHint + "\n\n" + result.Detail,
+            InstallFailure.Download => DownloadFailed + "\n" + DownloadFailedFile(result.FileName ?? "") + "\n" +
+                                       (result.DownloadIncomplete ? DownloadEndedEarly : result.Detail),
+            InstallFailure.Extract => InstallError + "\n" + ExtractFailedFile(result.FileName ?? "") + "\n" + result.Detail,
+            InstallFailure.Files => FilesLocked + "\n" + ReadOnlyHint + "\n\n" +
+                                    (result.FileName == null ? "" : ExtractFailedFile(result.FileName) + "\n") + result.Detail,
+            InstallFailure.NoPartsSelected => NoPartsSelected,
             InstallFailure.PatcherMissing or InstallFailure.PatcherStart => PatcherStartFailed + "\n" + result.Detail,
             InstallFailure.ApktoolMissing => ApktoolMissing + "\n" + result.Detail,
             InstallFailure.Restore => RestoreFailed + result.Detail,

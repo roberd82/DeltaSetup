@@ -11,6 +11,10 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
                                               IProgress<string>? output, CancellationToken ct) {
         ct.ThrowIfCancellationRequested();
 
+        if (state.DeselectedParts.Count > 0 && state.SelectedParts.Count == 0) {
+            return InstallResult.Failed(InstallFailure.NoPartsSelected, null);
+        }
+
         await Task.Run(() => TempFolders.SweepStale(TempFolders.InstallerPrefix), ct);
         using var workspace = Workspace.Create();
 
@@ -122,13 +126,16 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             var log = PatcherLog.Read(logPath);
             return new InstallResult(InstallFailure.PatcherExit, log?.FirstLine, result.ExitCode, log?.Path);
         } catch (DownloadException ex) {
-            return InstallResult.Failed(InstallFailure.Download, Describe(ex));
+            return InstallResult.Failed(InstallFailure.Download, ex.InnerException?.Message) with {
+                FileName = ex.FileName,
+                DownloadIncomplete = ex.InnerException is IncompleteDownloadException
+            };
         } catch (ExtractException ex) when (ex.InnerException is UnauthorizedAccessException
                                                or (IOException and not EndOfStreamException)) {
             // The disk's fault, not the archive's: this gets the locked and read-only hint.
-            return InstallResult.Failed(InstallFailure.Files, Describe(ex));
+            return InstallResult.Failed(InstallFailure.Files, ex.InnerException.Message) with { FileName = ex.FileName };
         } catch (ExtractException ex) {
-            return InstallResult.Failed(InstallFailure.Extract, Describe(ex));
+            return InstallResult.Failed(InstallFailure.Extract, ex.InnerException?.Message) with { FileName = ex.FileName };
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             return InstallResult.Failed(InstallFailure.Files, Describe(ex));
         }

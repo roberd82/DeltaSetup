@@ -23,7 +23,7 @@ public static class EmbeddedPatcher {
 #endif
 
 		await using var resource = typeof(EmbeddedPatcher).Assembly.GetManifestResourceStream(ResourceName)
-		                           ?? throw new InvalidOperationException("This build of the installer does not contain the patcher.");
+		                           ?? throw new InvalidOperationException(Strings.PatcherNotIncluded);
 
 		return await PatcherPackage.ExtractAsync(resource, workspace.PatcherDir, ct);
 	}

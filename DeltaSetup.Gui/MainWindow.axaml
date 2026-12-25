@@ -83,8 +83,8 @@
             <!-- Right Aligned Buttons -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                     <Button x:Name="BackButton" Width="80" Click="OnBack" />
-                    <Button x:Name="NextButton" Width="80" Click="OnNext" Classes="default" />
-                    <Button x:Name="CancelButton" Width="80" Click="OnCancel" />
+                    <Button x:Name="NextButton" Width="80" Click="OnNext" Classes="default" IsDefault="True" />
+                    <Button x:Name="CancelButton" Width="80" Click="OnCancel" IsCancel="True" />
             </StackPanel>
     </Grid>
 </Grid>

@@ -2,11 +2,11 @@ using DeltaSetup.Shared;
 
 namespace DeltaSetup.Core;
 
-internal static class FsUtil
+public static class FsUtil
 {
 	public static string Normalize(string path)
 	{
-		var result = path.Trim();
+		var result = ExpandHome(path.Trim());
 
 		if (!Path.IsPathRooted(result))
 		{
@@ -25,6 +25,20 @@ internal static class FsUtil
 		var root = Path.GetPathRoot(result) ?? "";
 		var trimmed = result.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 		return trimmed.Length < root.Length ? root : trimmed;
+	}
+	
+	private static string ExpandHome(string path)
+	{
+		var isHome = path == "~" || path.StartsWith("~/", StringComparison.Ordinal)
+		             || path.StartsWith("~" + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
+		if (!isHome)
+		{
+			return path;
+		}
+
+		var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		return path.Length <= 2 ? home : Path.Join(home, path[2..]);
 	}
 
 	public static void AddUnique(List<string> paths, string path)

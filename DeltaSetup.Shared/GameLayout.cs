@@ -33,9 +33,14 @@ public static class GameLayout {
 
         return folder;
     }
+    
+    public static bool HasDataFile(string folder, GamePlatform source, bool includeReplaced = false) {
+        var path = Path.Combine(folder, source.DataName);
+        return File.Exists(path) || (includeReplaced && File.Exists(path + PatcherFiles.ReplacedExtension));
+    }
 
-    public static bool HasMenuData(string folder, GamePlatform source) =>
-        File.Exists(Path.Combine(folder, source.DataName));
+    public static bool HasMenuData(string folder, GamePlatform source, bool includeReplaced = false) =>
+        HasDataFile(folder, source, includeReplaced);
     
     public static GamePlatform? DetectPlatform(string folder) {
         foreach (var platform in GamePlatforms.Sources) {
@@ -52,11 +57,10 @@ public static class GameLayout {
     }
 
     // Find all the possible data files
-    public static IReadOnlyList<int> FindParts(string folder, GamePlatform source) {
-        var dataName = source.DataName;
+    public static IReadOnlyList<int> FindParts(string folder, GamePlatform source, bool includeReplaced = false) {
         var parts = new SortedSet<int>();
 
-        if (HasMenuData(folder, source)) {
+        if (HasMenuData(folder, source, includeReplaced)) {
             parts.Add(GameParts.Menu);
         }
 
@@ -64,7 +68,7 @@ public static class GameLayout {
             foreach (var directory in Directory.EnumerateDirectories(folder, "chapter?" + source.Suffix)) {
                 var digit = Path.GetFileName(directory)["chapter".Length];
 
-                if (digit is >= '1' and <= '9' && File.Exists(Path.Combine(directory, dataName))) {
+                if (digit is >= '1' and <= '9' && HasDataFile(directory, source, includeReplaced)) {
                     parts.Add(digit - '0');
                 }
             }

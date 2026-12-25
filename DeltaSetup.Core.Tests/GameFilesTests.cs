@@ -52,6 +52,16 @@ public sealed class GameFilesTests : IDisposable {
     }
 
     [Fact]
+    public void Validation_AcceptsAMenuDataFileLeftAsOld() {
+        File.WriteAllText(Path.Combine(_game, GameLayout.ExecutableName), "");
+        File.WriteAllText(Path.Combine(_game, "data.win" + PatcherFiles.ReplacedExtension), "original");
+
+        Assert.True(GameValidator.IsWindowsGameFolder(_game));
+        Assert.Equal([0], GameLayout.FindParts(_game, GamePlatform.Windows, includeReplaced: true));
+        Assert.Empty(GameLayout.FindParts(_game, GamePlatform.Windows));
+    }
+
+    [Fact]
     public void FindBackups_IgnoresUnrelatedBakFiles() {
         File.WriteAllText(Path.Combine(_game, "notes.txt.bak"), "x");
         File.WriteAllText(Path.Combine(_game, "data.win.bak"), "x");

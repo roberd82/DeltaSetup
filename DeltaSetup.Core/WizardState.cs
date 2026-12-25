@@ -48,7 +48,7 @@ public sealed class WizardState {
 	public void DetectPresentChapters() {
 		var folder = GameLayout.ResolveGameFolder(GamePath);
 		if (Platform.Source is not GamePlatform.NotSet) {
-			PresentParts = GameLayout.FindParts(folder, Platform.Source);
+			PresentParts = GameLayout.FindParts(folder, Platform.Source, includeReplaced: true);
 		} else {
 			var detectedPlatform = GameLayout.DetectPlatform(folder);
 			if (detectedPlatform is null)

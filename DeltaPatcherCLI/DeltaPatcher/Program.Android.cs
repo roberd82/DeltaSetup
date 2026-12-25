@@ -33,7 +33,8 @@ internal partial class Program
         catch (Win32Exception ex)
         {
             // typically: the program isn't installed or isn't in PATH
-            throw new InvalidOperationException($"\"{fileName}\" could not be started: {ex.Message}", ex);
+            throw new InvalidOperationException(
+                string.Format(LocalizedText.CommandNotStarted, fileName, ex.Message), ex);
         }
         catch (TimeoutException)
         {
@@ -41,7 +42,7 @@ internal partial class Program
         }
 
         if (exitCode != 0)
-            throw new InvalidOperationException($"\"{fileName}\" failed with exit code {exitCode}.");
+            throw new InvalidOperationException(string.Format(LocalizedText.CommandFailed, fileName, exitCode));
     }
 
     private static AndroidPackaging PrepareAndroidPackaging(string outputPath)
