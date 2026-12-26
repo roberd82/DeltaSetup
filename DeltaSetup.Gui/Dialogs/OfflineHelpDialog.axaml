@@ -29,7 +29,7 @@
         <TextBlock x:Name="IntroText" TextWrapping="Wrap" />
         <SelectableTextBlock x:Name="FolderText" TextWrapping="Wrap" FontWeight="Bold" />
         <StackPanel x:Name="FilePanel" Spacing="6" />
-        <Button x:Name="OkButton" Classes="default" IsDefault="True" IsCancel="True" Width="80"
+        <Button x:Name="OkButton" Classes="default" IsDefault="True" IsCancel="True" MinWidth="80"
                 HorizontalAlignment="Right" HorizontalContentAlignment="Center" Click="OnOk" />
     </StackPanel>
 

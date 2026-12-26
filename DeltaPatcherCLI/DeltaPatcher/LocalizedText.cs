@@ -15,7 +15,7 @@
         public const string Usage3 	            = "Example:";
         public const string ValidatePath1 	    = "Checking paths...";
         public const string Version1 	        = "Version {0}";
-        public const string DevelopedBy1 	    = "Developed by LazyDesman";
+        public const string DevelopedBy1 	    = "Developed by LazyDesman and contributors";
         public const string Welcome1 	        = "DeltaPatcher CLI";
         public const string ValidatePath2 	    = "- Game folder:";
         public const string ValidatePath3 	    = "- Scripts folder:";

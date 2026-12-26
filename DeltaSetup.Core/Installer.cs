@@ -32,9 +32,14 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
 
             // 0b. Backups from an earlier run: ask now, but only restore once everything is fetched.
             var backups = await Task.Run(() => FindBackups(state), ct);
-            var restoreBackups = backups.Count > 0
-                                 && await environment.ConfirmRestoreBackupsAsync(
-                                     [.. backups.Select(backup => backup.DisplayName)], state.MakeBackups);
+            var restoreChoice = backups.Count > 0
+                ? await environment.ConfirmRestoreBackupsAsync(
+                    [.. backups.Select(backup => backup.DisplayName)], state.MakeBackups)
+                : RestoreChoice.Keep;
+
+            if (restoreChoice == RestoreChoice.Cancel) {
+                return InstallResult.Failed(InstallFailure.RestoreCancelled, null);
+            }
             
             // 1. Fetch everything first, so a network problem leaves the game untouched.
             var lang = state.SkipLangFiles
@@ -63,7 +68,7 @@ public sealed class Installer(IInstallEnvironment environment, InstallSources? s
             }
             
             // 2b. Put the original files back before anything is written to the game folder.
-            if (restoreBackups) {
+            if (restoreChoice == RestoreChoice.Restore) {
                 ct.ThrowIfCancellationRequested();
                 progress?.Report(new InstallProgress(InstallStep.Restoring, InstallItem.Backups));
 

@@ -75,16 +75,17 @@
     </Grid>
 
     <!-- Buttons -->
-    <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="12,8,12,12">
+    <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="12,8,12,12"
+          ColumnDefinitions="Auto,*,Auto">
             <!-- Left Aligned Buttons -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
                     <Button x:Name="ExtraButton" MinWidth="80" IsVisible="False" Click="OnExtra" />
             </StackPanel>
             <!-- Right Aligned Buttons -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                    <Button x:Name="BackButton" Width="80" Click="OnBack" />
-                    <Button x:Name="NextButton" Width="80" Click="OnNext" Classes="default" IsDefault="True" />
-                    <Button x:Name="CancelButton" Width="80" Click="OnCancel" IsCancel="True" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="BackButton" MinWidth="80" Click="OnBack" />
+                    <Button x:Name="NextButton" MinWidth="80" Click="OnNext" Classes="default" IsDefault="True" />
+                    <Button x:Name="CancelButton" MinWidth="80" Click="OnCancel" IsCancel="True" />
             </StackPanel>
     </Grid>
 </Grid>

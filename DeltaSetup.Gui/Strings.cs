@@ -134,7 +134,8 @@ public static class Strings
             : "Choose No to keep the current files as they are. The existing backups will not be touched.";
 
         return "Backups from a previous installation were found:\n\n" + list +
-               "\n\nRestore these original files before installing?\n" + ifNo;
+               "\n\nRestore these original files before installing?\n" + ifNo +
+               "\nChoose Cancel to go back without changing anything.";
     }
     #endregion
     

@@ -9,7 +9,7 @@ internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) 
 
     public string OfflineFolder => offlineFolder;
     
-    public bool RestoreAnswer { get; set; } = true;
+    public RestoreChoice RestoreAnswer { get; set; } = RestoreChoice.Restore;
     public List<string[]> RestoreOffered { get; } = [];
 
     public List<bool> ReplaceWarnings { get; } = [];
@@ -18,7 +18,7 @@ internal sealed class FakeEnvironment(string offlineFolder, string patcherPath) 
 
     public Task<bool> IsJavaAvailableAsync(CancellationToken ct) => Task.FromResult(JavaAvailable);
 
-    public Task<bool> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
+    public Task<RestoreChoice> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
         RestoreOffered.Add([.. files]);
         ReplaceWarnings.Add(replacedIfDeclined);
         return Task.FromResult(RestoreAnswer);
@@ -216,14 +216,29 @@ public sealed class InstallerTests : IDisposable {
     public async Task ExistingBackups_AreLeftAlone_WhenTheUserDeclines() {
         WriteBackupPair(_game, "patched", "original");
         OfflineFile("scripts.7z", ("one.csx", "//"));
-        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { RestoreAnswer = false };
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { RestoreAnswer = RestoreChoice.Keep };
 
         var result = await new Installer(env, Unreachable())
             .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
 
         Assert.True(result.Succeeded);
         Assert.Equal("patched", File.ReadAllText(Path.Combine(_game, "data.win")));
-        Assert.Equal("original", File.ReadAllText(Path.Combine(_game, "data.win.bak")));
+        Assert.Equal("original", await File.ReadAllTextAsync(Path.Combine(_game, "data.win.bak")));
+    }
+
+    [Fact]
+    public async Task CancellingTheRestoreQuestion_ChangesNothing() {
+        WriteBackupPair(_game, "patched", "original");
+        OfflineFile("scripts.7z", ("one.csx", "//"));
+        var env = new FakeEnvironment(_offline, MakeFakePatcher(0)) { RestoreAnswer = RestoreChoice.Cancel };
+
+        var result = await new Installer(env, Unreachable())
+            .RunAsync(NewStateWithoutLang(), null, null, CancellationToken.None);
+
+        Assert.Equal(InstallFailure.RestoreCancelled, result.Failure);
+        Assert.Empty(env.Asked);
+        Assert.Equal("patched", await File.ReadAllTextAsync(Path.Combine(_game, "data.win")));
+        Assert.Equal("original", await File.ReadAllTextAsync(Path.Combine(_game, "data.win.bak")));
     }
 
     [Fact]

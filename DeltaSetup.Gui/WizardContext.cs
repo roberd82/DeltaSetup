@@ -9,6 +9,7 @@ public sealed class WizardContext
 	
 	// Set by the main window: moves the wizard to the next page.
 	public Action? GoNext { get; set; }
+	public Action? GoBack { get; set; }
 
 	// Raised by a page when something changed that affects Back/Next/Cancel.
 	public event Action? ButtonsChanged;

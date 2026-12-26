@@ -48,9 +48,9 @@ public sealed class InstallEnvironment(Window owner) : IInstallEnvironment {
 		return folder;
 	}
 	
-	public Task<bool> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
+	public Task<RestoreChoice> ConfirmRestoreBackupsAsync(IReadOnlyList<string> files, bool replacedIfDeclined) {
 		return Dispatcher.UIThread.InvokeAsync(() =>
-			MessageDialog.AskAsync(owner, Strings.RestoreBackupsQuestion(files, replacedIfDeclined)));
+			MessageDialog.AskRestoreAsync(owner, Strings.RestoreBackupsQuestion(files, replacedIfDeclined)));
 	}
 	
 	public Task<bool> IsJavaAvailableAsync(CancellationToken ct) {

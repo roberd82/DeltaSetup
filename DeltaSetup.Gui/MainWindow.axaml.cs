@@ -34,6 +34,7 @@ public partial class MainWindow : Window {
 
         _context.ButtonsChanged += UpdateChrome;
         _context.GoNext = () => ShowPage(_index + 1);
+        _context.GoBack = () => ShowPage(_index - 1);
 
 #if DEBUG
         KeyDown += (sender, e) => {

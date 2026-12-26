@@ -6,10 +6,13 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource ClassicWindowBackground}">
     <StackPanel Margin="16" Spacing="16">
-        <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+        <ScrollViewer MaxHeight="360">
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+        </ScrollViewer>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button x:Name="YesButton" Classes="default" Click="OnYes" />
             <Button x:Name="NoButton" Click="OnNo" />
+            <Button x:Name="CancelButton" IsVisible="False" Click="OnCancel" />
         </StackPanel>
     </StackPanel>
 </Window>

@@ -96,6 +96,13 @@ public partial class ProgressPage : UserControl, IWizardPage {
                 new Progress<string>(AppendLog),
                 _cts.Token);
 
+            // Cancel on the restore question: back to the game path, with nothing changed.
+            if (result.Failure == InstallFailure.RestoreCancelled) {
+                _runState = RunState.Idle;
+                _ctx.GoBack?.Invoke();
+                return;
+            }
+
             patcherLog = result.LogPath;
             error = result.Succeeded ? null : Strings.DescribeFailure(result);
 

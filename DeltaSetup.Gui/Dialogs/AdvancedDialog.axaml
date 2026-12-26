@@ -12,9 +12,9 @@
             <CheckBox x:Name="BackupsBox" Margin="0,8,0,0" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button x:Name="OkButton" Classes="default" IsDefault="True" Width="80"
+            <Button x:Name="OkButton" Classes="default" IsDefault="True" MinWidth="80"
                     HorizontalContentAlignment="Center" Click="OnOk" />
-            <Button x:Name="CancelButton" Width="80"
+            <Button x:Name="CancelButton" MinWidth="80"
                     HorizontalContentAlignment="Center" Click="OnCancel" />
         </StackPanel>
     </StackPanel>

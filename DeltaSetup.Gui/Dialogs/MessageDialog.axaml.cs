@@ -2,10 +2,14 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using DeltaSetup.Core;
 
 namespace DeltaSetup.Gui.Dialogs;
 
 public partial class MessageDialog : Window {
+	// What Esc means; closing the window gives the result type's default, which matches.
+	private object _dismissResult = false;
+
 	public MessageDialog() {
 		InitializeComponent();
 	}
@@ -16,12 +20,20 @@ public partial class MessageDialog : Window {
 		YesButton.Content = question ? Strings.Yes : Strings.Ok;
 		NoButton.Content = Strings.No;
 		NoButton.IsVisible = question;
+		CancelButton.Content = Strings.CancelButton;
 	}
 
 	// Yes/No question; closing the window or pressing Esc counts as No.
 	public static Task<bool> AskAsync(Window owner, string message) {
 		var dialog = new MessageDialog(message, true) { Icon = owner.Icon };
 		return dialog.ShowDialog<bool>(owner);
+	}
+
+	// Yes/No/Cancel; closing the window or pressing Esc counts as Cancel.
+	public static Task<RestoreChoice> AskRestoreAsync(Window owner, string message) {
+		var dialog = new MessageDialog(message, true) { Icon = owner.Icon, _dismissResult = RestoreChoice.Cancel };
+		dialog.CancelButton.IsVisible = true;
+		return dialog.ShowDialog<RestoreChoice>(owner);
 	}
 
 	// Information with a single OK button.
@@ -34,11 +46,17 @@ public partial class MessageDialog : Window {
 		base.OnKeyDown(e);
 
 		if (e.Key == Key.Escape) {
-			Close(false);
+			Close(_dismissResult);
 		}
 	}
 
-	private void OnYes(object? sender, RoutedEventArgs e) => Close(true);
+	private bool IsRestoreQuestion => _dismissResult is RestoreChoice;
 
-	private void OnNo(object? sender, RoutedEventArgs e) => Close(false);
+	private void OnYes(object? sender, RoutedEventArgs e) =>
+		Close(IsRestoreQuestion ? RestoreChoice.Restore : (object)true);
+
+	private void OnNo(object? sender, RoutedEventArgs e) =>
+		Close(IsRestoreQuestion ? RestoreChoice.Keep : (object)false);
+
+	private void OnCancel(object? sender, RoutedEventArgs e) => Close(_dismissResult);
 }

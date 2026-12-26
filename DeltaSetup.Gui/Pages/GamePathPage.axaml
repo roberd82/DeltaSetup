@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="DeltaSetup.Gui.Pages.GamePathPage">
+    <ScrollViewer>
     <StackPanel Spacing="12">
         <TextBlock x:Name="InstructionText" TextWrapping="Wrap" />
 
@@ -8,7 +9,7 @@
             <Grid ColumnDefinitions="*,8,Auto">
                 <TextBox x:Name="GamePathBox" Grid.Column="0"
                          TextChanged="OnGamePathChanged" />
-                <Button x:Name="BrowseGameButton" Grid.Column="2" Width="80"
+                <Button x:Name="BrowseGameButton" Grid.Column="2" MinWidth="80"
                         HorizontalContentAlignment="Center" Click="OnBrowseGame" />
             </Grid>
         </HeaderedContentControl>
@@ -19,7 +20,7 @@
             <Grid ColumnDefinitions="*,8,Auto">
                 <TextBox x:Name="OutputPathBox" Grid.Column="0"
                          TextChanged="OnOutputPathChanged" />
-                <Button x:Name="BrowseOutputButton" Grid.Column="2" Width="80"
+                <Button x:Name="BrowseOutputButton" Grid.Column="2" MinWidth="80"
                         HorizontalContentAlignment="Center" Click="OnBrowseOutput" />
             </Grid>
         </HeaderedContentControl>
@@ -28,4 +29,5 @@
 
         <TextBlock x:Name="OutputStatusText" Foreground="IndianRed" TextWrapping="Wrap" />
     </StackPanel>
+    </ScrollViewer>
 </UserControl>

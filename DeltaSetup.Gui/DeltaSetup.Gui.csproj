@@ -22,7 +22,7 @@
     <Product>DeltaSetup</Product>
     <AssemblyTitle>DeltaSetup</AssemblyTitle>
     <CompanyName>LazyDesman</CompanyName>
-    <Copyright>2027</Copyright>
+    <Copyright>Copyright © 2027 LazyDesman and contributors</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

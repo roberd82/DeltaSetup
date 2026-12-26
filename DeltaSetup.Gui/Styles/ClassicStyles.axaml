@@ -9,7 +9,7 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <StackPanel Orientation="Horizontal" Background="{TemplateBinding Background}">
+                    <Grid ColumnDefinitions="Auto,*" Background="{TemplateBinding Background}">
                         <Border x:Name="Box" Width="13" Height="13" VerticalAlignment="Center"
                                 BorderThickness="1"
                                 Background="{DynamicResource ThemeBackgroundBrush}"
@@ -25,8 +25,9 @@
                                           Foreground="{TemplateBinding Foreground}"
                                           Margin="{TemplateBinding Padding}"
                                           RecognizesAccessKey="True"
+                                          Grid.Column="1" TextWrapping="Wrap"
                                           VerticalAlignment="Center" />
-                    </StackPanel>
+                    </Grid>
                 </ControlTemplate>
             </Setter>
 
