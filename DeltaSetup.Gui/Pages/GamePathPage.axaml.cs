@@ -77,7 +77,8 @@ public partial class GamePathPage : UserControl, IWizardPage
         var state = _ctx.State;
         
         InstructionText.Text = Strings.GamePathInstructions(state.Platform.Kind) + "\n" 
-            + Strings.TypicalPathPrefix + Strings.TypicalGamePath;
+            + Strings.TypicalPathPrefix + Strings.TypicalGamePath + "\n\n"
+            + Strings.RecommendedFreeSpace;
 
         OutputGroup.IsVisible = state.Platform.NeedsOutputPath;
         OutputDefaultDescription.IsVisible = OutputGroup.IsVisible;

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -83,7 +85,26 @@ public partial class MainWindow : Window {
         
         ExtraButton.Content = page.ExtraButtonText;
         ExtraButton.IsVisible = page.ExtraButtonText != null;
+
+        if (page.BlocksClosing) {
+            GreyOutCloseButton();
+        }
     }
+
+    // Windows can grey out the title bar's X. Elsewhere it stays clickable, and OnClosing ignores it.
+    private void GreyOutCloseButton() {
+        if (OperatingSystem.IsWindows() && TryGetPlatformHandle() is { } handle) {
+            const uint closeCommand = 0xF060;  // SC_CLOSE
+            const uint grayed = 0x0001;        // MF_GRAYED, with MF_BYCOMMAND (0)
+            EnableMenuItem(GetSystemMenu(handle.Handle, false), closeCommand, grayed);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetSystemMenu(IntPtr window, bool revert);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnableMenuItem(IntPtr menu, uint item, uint flags);
     
     private async void OnExtra(object? sender, RoutedEventArgs e) {
         await Errors.RunAsync(() => CurrentPage.OnExtraButtonAsync());
@@ -119,8 +140,14 @@ public partial class MainWindow : Window {
     protected override async void OnClosing(WindowClosingEventArgs e) {
         base.OnClosing(e);
 
-        // The finish page (and a confirmed exit) may simply close.
-        if (_closeConfirmed || CurrentPage is FinishPage) {
+        // Finish and a confirmed exit may simply close.
+        if (_closeConfirmed) {
+            return;
+        }
+
+        // After a successful install the title bar's X does nothing.
+        if (CurrentPage.BlocksClosing) {
+            e.Cancel = e.CloseReason == WindowCloseReason.WindowClosing;
             return;
         }
 
@@ -138,6 +165,11 @@ public partial class MainWindow : Window {
         }
 
         if (!await MessageDialog.AskAsync(this, Strings.ExitQuestion)) {
+            return false;
+        }
+
+        // The install may have finished while the question was open.
+        if (CurrentPage.BlocksClosing) {
             return false;
         }
 

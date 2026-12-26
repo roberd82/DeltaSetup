@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."     # always work from the repo root
 [[ -f tools/PackPatcher.cs ]] || { echo "tools/PackPatcher.cs not found" >&2; exit 1; }
 
-rid="${1:?usage: tools/build-gui.sh <rid>   e.g. linux-x64}"
+rid="${1:?usage: tools/build-gui.sh <rid>   e.g. win-x64}"
 out="artifacts/$rid"
 
 # MSBuild needs absolute paths with the platform's own style (Git Bash on Windows prints /d/a/...).

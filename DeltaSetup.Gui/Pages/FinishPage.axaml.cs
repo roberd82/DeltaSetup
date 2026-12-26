@@ -7,6 +7,7 @@ public partial class FinishPage : UserControl, IWizardPage {
 	public string NextText => Strings.FinishButton;
 	public bool BackEnabled => false;
 	public bool CancelEnabled => false;
+	public bool BlocksClosing => true;
 
 	public FinishPage()
 	{

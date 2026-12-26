@@ -19,6 +19,9 @@ public interface IWizardPage
 	// False once the work has reached a point of no return (the patcher is running).
 	bool CanInterrupt => true;
 	
+	// True once the only way out is through the wizard's own buttons.
+	bool BlocksClosing => false;
+	
 	// Text of an extra button to the left of Back; null hides it.
 	string? ExtraButtonText => null;
 

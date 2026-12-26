@@ -12,7 +12,7 @@ using DeltaSetup.Gui.Dialogs;
 namespace DeltaSetup.Gui.Pages;
 
 public partial class ProgressPage : UserControl, IWizardPage {
-    private enum RunState { Idle, Running, Failed }
+    private enum RunState { Idle, Running, Failed, Completed }
 
     private readonly WizardContext _ctx;
     private readonly StringBuilder _log = new();
@@ -35,12 +35,22 @@ public partial class ProgressPage : UserControl, IWizardPage {
         _logTimer.Tick += (_, _) => ShowLog();
     }
 
-    public string Title => _runState == RunState.Failed ? Strings.InstallFailedTitle : Strings.ProgressTitle;
-    public string Subtitle => _runState == RunState.Failed ? Strings.InstallFailedSubtitle : Strings.ProgressSubtitle;
+    public string Title => _runState switch {
+        RunState.Failed => Strings.InstallFailedTitle,
+        RunState.Completed => Strings.InstallCompleteTitle,
+        _ => Strings.ProgressTitle
+    };
 
-    public bool BackEnabled => _runState != RunState.Running;
-    public bool NextEnabled => false;
-    public bool CancelEnabled => _runState != RunState.Running || CanInterrupt;
+    public string Subtitle => _runState switch {
+        RunState.Failed => Strings.InstallFailedSubtitle,
+        RunState.Completed => Strings.InstallCompleteSubtitle,
+        _ => Strings.ProgressSubtitle
+    };
+
+    public bool BackEnabled => _runState is not (RunState.Running or RunState.Completed);
+    public bool NextEnabled => _runState == RunState.Completed;
+    public bool CancelEnabled => _runState != RunState.Completed && (_runState != RunState.Running || CanInterrupt);
+    public bool BlocksClosing => _runState == RunState.Completed;
 
     public bool IsBusy => _runState == RunState.Running;
     public bool CanInterrupt => _step is not (InstallStep.Patching or InstallStep.Restoring);
@@ -63,7 +73,7 @@ public partial class ProgressPage : UserControl, IWizardPage {
     }
 
     public void OnShown() {
-        if (_runState != RunState.Running) {
+        if (_runState is RunState.Idle or RunState.Failed) {
             _runTask = Errors.RunAsync(RunAsync);
         }
     }
@@ -119,8 +129,13 @@ public partial class ProgressPage : UserControl, IWizardPage {
         }
 
         if (error == null) {
-            _runState = RunState.Idle;
-            _ctx.GoNext?.Invoke();
+            // Stay here, with the log visible, until the user clicks Next.
+            _runState = RunState.Completed;
+            ShowLog();
+            StatusText.Text = Strings.ProgressCompleted;
+            Bar.IsIndeterminate = false;
+            Bar.Value = 100;
+            _ctx.NotifyButtonsChanged();
             return;
         }
 
@@ -144,6 +159,11 @@ public partial class ProgressPage : UserControl, IWizardPage {
     }
 
     private void OnProgress(InstallProgress progress) {
+        // Reports arrive asynchronously; a late one must not replace the final status.
+        if (_runState != RunState.Running) {
+            return;
+        }
+
         if (progress.Step != _step) {
             _step = progress.Step;
             _ctx.NotifyButtonsChanged();    // Cancel becomes unavailable once patching starts

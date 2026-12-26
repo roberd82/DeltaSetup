@@ -23,7 +23,7 @@ public static class Strings
         "The installation is not complete. If you exit, the patch will not be installed.\n\n" +
         "You can complete the installation by running the setup program later.\n\n" +
         "Do you want to exit the setup program?";
-    public const string WaitForPatch = "The patch is being applied. Please wait until it has finished.";
+    public const string WaitForPatch = "The patch is being applied. Please wait until it is finished.";
     #endregion
     
     #region WelcomePage
@@ -95,6 +95,7 @@ public static class Strings
     public const string GamePathTitle = "Choose Location";
     public const string GamePathSubtitle = "Choose the folder in which the game is installed.";
     public const string TypicalPathPrefix = "Usually it looks like this: ";
+    public const string RecommendedFreeSpace = "The recommended free space for the installation is 3GB.";
     public const string GameFolderHeader = "Game Folder";
     public const string OutputDefaultDescription = "If the Destination Folder is left empty, the Game Folder will be used.";
     public const string OutputFolderHeader = "Destination Folder";
@@ -142,6 +143,9 @@ public static class Strings
     #region ProgressPage
     public const string ProgressTitle = "Performing the installation";
     public const string ProgressSubtitle = "Please wait...";
+    public const string ProgressCompleted = "Completed";
+    public const string InstallCompleteTitle = "Installation Complete";
+    public const string InstallCompleteSubtitle = "Setup was completed successfully.";
     public const string InstallFailedTitle = "Installation failed";
     public const string InstallFailedSubtitle = "The installation could not be completed.";
 

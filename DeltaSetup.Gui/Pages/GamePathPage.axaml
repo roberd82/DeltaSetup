@@ -9,7 +9,7 @@
             <Grid ColumnDefinitions="*,8,Auto">
                 <TextBox x:Name="GamePathBox" Grid.Column="0"
                          TextChanged="OnGamePathChanged" />
-                <Button x:Name="BrowseGameButton" Grid.Column="2" MinWidth="80"
+                <Button x:Name="BrowseGameButton" Grid.Column="2" MinWidth="100"
                         HorizontalContentAlignment="Center" Click="OnBrowseGame" />
             </Grid>
         </HeaderedContentControl>
